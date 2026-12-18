@@ -654,6 +654,163 @@
       min-width: 18px;
     }
 
+    /* Mode 5: Finger Picker (Multi-Touch) */
+    .finger-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .pick-count-group {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .pick-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 0.86rem;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pick-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .finger-arena {
+      position: relative;
+      width: 100%;
+      height: clamp(360px, 60vh, 560px);
+      background: radial-gradient(circle at center, var(--surface) 0%, var(--surface-2) 100%);
+      border: 3px dashed var(--primary);
+      border-radius: 26px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      box-shadow: var(--shadow-md);
+      cursor: crosshair;
+    }
+
+    .finger-status {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      pointer-events: none;
+      z-index: 2;
+      transition: opacity 0.2s ease;
+    }
+
+    .finger-status-icon {
+      font-size: 3rem;
+      margin-bottom: 10px;
+    }
+
+    .finger-status-text {
+      font-size: clamp(1.15rem, 2.8vw, 1.65rem);
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .finger-status-sub {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .finger-countdown {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: clamp(4.5rem, 12vw, 7rem);
+      font-weight: 900;
+      color: var(--primary);
+      opacity: 0.22;
+      pointer-events: none;
+      z-index: 1;
+      line-height: 1;
+    }
+
+    .touch-dot {
+      position: absolute;
+      width: 96px;
+      height: 96px;
+      margin-left: -48px;
+      margin-top: -48px;
+      border-radius: 50%;
+      border: 6px solid #fff;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.5rem;
+      pointer-events: none;
+      z-index: 4;
+      transition: opacity 0.25s ease, transform 0.2s ease;
+    }
+
+    .touch-dot::after {
+      content: "";
+      position: absolute;
+      inset: -14px;
+      border-radius: 50%;
+      border: 4px solid currentColor;
+      opacity: 0.45;
+      animation: ringPulse 1.1s ease-out infinite;
+    }
+
+    .touch-dot.winner {
+      transform: scale(1.28);
+      z-index: 6;
+      box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.85), 0 0 40px currentColor;
+    }
+
+    .touch-dot.winner::after {
+      animation: winnerPulse 0.8s ease-out infinite;
+      border-width: 6px;
+      opacity: 0.85;
+    }
+
+    .touch-dot.loser {
+      opacity: 0.18;
+      transform: scale(0.75);
+      filter: grayscale(0.8);
+    }
+
+    @keyframes ringPulse {
+      0% { transform: scale(0.88); opacity: 0.65; }
+      100% { transform: scale(1.32); opacity: 0; }
+    }
+
+    @keyframes winnerPulse {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
     /* Sidebar */
     .sidebar {
       width: 340px;
@@ -943,6 +1100,7 @@
       <button class="tab-btn" data-mode="slot">🎰 Mesin Slot</button>
       <button class="tab-btn" data-mode="cards">🃏 Kartu Misteri</button>
       <button class="tab-btn" data-mode="groups">👥 Bagi Kelompok</button>
+      <button class="tab-btn" data-mode="finger">👆 Sentuh Jari</button>
     </nav>
 
     <div class="top-actions">
@@ -1038,6 +1196,32 @@
         </div>
 
         <div class="groups-grid" id="groupsGrid"></div>
+      </section>
+
+      <!-- Mode 5: Finger Picker (Multi-Touch) -->
+      <section class="mode-panel" id="mode-finger">
+        <div class="stage-header">
+          <h1 class="stage-title">Finger Picker (Multi-Touch)</h1>
+          <p class="stage-subtitle">Minta peserta menempelkan jari di area ini. Otomatis terkunci setelah hitung mundur 2,5 detik.</p>
+        </div>
+
+        <div class="finger-toolbar">
+          <div class="pick-count-group" role="group" aria-label="Jumlah Jari Pemenang">
+            <button class="pick-btn active" data-pick="1">1 Jari</button>
+            <button class="pick-btn" data-pick="2">2 Jari</button>
+            <button class="pick-btn" data-pick="3">3 Jari</button>
+          </div>
+          <button class="btn-secondary" id="resetFingerBtn">↺ Ronde Baru / Reset</button>
+        </div>
+
+        <div class="finger-arena" id="fingerArena" aria-label="Area Sentuh Multi-Touch">
+          <div class="finger-countdown" id="fingerCountdown"></div>
+          <div class="finger-status" id="fingerStatus">
+            <div class="finger-status-icon">🖐️</div>
+            <div class="finger-status-text">Tempelkan jari kalian di sini!</div>
+            <div class="finger-status-sub">Optimal untuk iPad &amp; layar sentuh. Di laptop, klik beberapa titik sebagai simulasi.</div>
+          </div>
+        </div>
       </section>
 
     </main>
@@ -1146,6 +1330,12 @@
         cards: [], // { name, flipped }
         // Groups state
         lastGroups: [],
+        // Finger Picker state
+        fingerPickCount: 1,
+        fingerLocked: false,
+        fingerTouches: new Map(), // id -> { x, y, color, el, label }
+        fingerCountdownTimer: null,
+        fingerCountdownInterval: null,
         // Modal state
         lastWinner: null,
         lastWinnerRemovedAuto: false
@@ -1191,6 +1381,12 @@
         generateGroupsBtn: document.getElementById("generateGroupsBtn"),
         copyGroupsBtn: document.getElementById("copyGroupsBtn"),
         groupsGrid: document.getElementById("groupsGrid"),
+        // Finger Picker
+        fingerArena: document.getElementById("fingerArena"),
+        fingerStatus: document.getElementById("fingerStatus"),
+        fingerCountdown: document.getElementById("fingerCountdown"),
+        resetFingerBtn: document.getElementById("resetFingerBtn"),
+        pickBtns: document.querySelectorAll(".pick-btn"),
         // Modal
         winnerModal: document.getElementById("winnerModal"),
         modalWinnerName: document.getElementById("modalWinnerName"),
@@ -1776,6 +1972,146 @@
       }
 
       // ============================================================
+      // 9B. MODE 5: FINGER PICKER (MULTI-TOUCH)
+      // ============================================================
+      function clearFingerTimers() {
+        if (state.fingerCountdownTimer) {
+          clearTimeout(state.fingerCountdownTimer);
+          state.fingerCountdownTimer = null;
+        }
+        if (state.fingerCountdownInterval) {
+          clearInterval(state.fingerCountdownInterval);
+          state.fingerCountdownInterval = null;
+        }
+        el.fingerCountdown.textContent = "";
+      }
+
+      function updateFingerStatus() {
+        const count = state.fingerTouches.size;
+        if (state.fingerLocked) {
+          el.fingerStatus.style.opacity = "0";
+          return;
+        }
+        if (count === 0) {
+          el.fingerStatus.style.opacity = "1";
+          el.fingerStatus.innerHTML = `
+            <div class="finger-status-icon">🖐️</div>
+            <div class="finger-status-text">Tempelkan jari kalian di sini!</div>
+            <div class="finger-status-sub">Pilih ${state.fingerPickCount} pemenang • Di laptop, klik beberapa titik sebagai simulasi.</div>
+          `;
+        } else if (count < state.fingerPickCount) {
+          el.fingerStatus.style.opacity = "0.9";
+          el.fingerStatus.innerHTML = `
+            <div class="finger-status-icon">👇</div>
+            <div class="finger-status-text">${count} jari menempel</div>
+            <div class="finger-status-sub">Butuh minimal ${state.fingerPickCount} jari untuk mulai hitung mundur.</div>
+          `;
+        } else {
+          el.fingerStatus.style.opacity = "0";
+        }
+      }
+
+      function resetFingerArena() {
+        clearFingerTimers();
+        state.fingerLocked = false;
+        state.fingerTouches.forEach(item => {
+          if (item.el && item.el.parentNode) item.el.parentNode.removeChild(item.el);
+        });
+        state.fingerTouches.clear();
+        updateFingerStatus();
+      }
+
+      function scheduleFingerCountdown() {
+        clearFingerTimers();
+        if (state.fingerLocked) return;
+
+        const count = state.fingerTouches.size;
+        updateFingerStatus();
+        if (count < state.fingerPickCount) return;
+
+        let remaining = 2.5;
+        el.fingerCountdown.textContent = remaining.toFixed(1);
+        playTick(540, 0.04);
+
+        const start = performance.now();
+        state.fingerCountdownInterval = setInterval(() => {
+          const elapsed = (performance.now() - start) / 1000;
+          const left = Math.max(0, 2.5 - elapsed);
+          el.fingerCountdown.textContent = left > 0 ? left.toFixed(1) : "";
+          if (Math.floor(left * 2) !== Math.floor((left + 0.1) * 2) && left > 0.2) {
+            playTick(520 + (2.5 - left) * 140, 0.035);
+          }
+        }, 100);
+
+        state.fingerCountdownTimer = setTimeout(() => {
+          lockFingerWinner();
+        }, 2500);
+      }
+
+      function lockFingerWinner() {
+        clearFingerTimers();
+        const entries = Array.from(state.fingerTouches.entries());
+        if (entries.length < state.fingerPickCount) return;
+
+        state.fingerLocked = true;
+        const shuffled = shuffleArray(entries);
+        const winnerIds = new Set(shuffled.slice(0, state.fingerPickCount).map(([id]) => id));
+
+        entries.forEach(([id, item]) => {
+          if (winnerIds.has(id)) {
+            item.el.classList.add("winner");
+            item.el.textContent = "★";
+          } else {
+            item.el.classList.add("loser");
+          }
+        });
+
+        playWinChime();
+        launchConfetti();
+        showToast(state.fingerPickCount === 1 ? "1 jari terpilih!" : `${state.fingerPickCount} jari terpilih!`);
+      }
+
+      function addOrMoveFingerDot(id, clientX, clientY) {
+        if (state.fingerLocked) return;
+        const rect = el.fingerArena.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+
+        let item = state.fingerTouches.get(id);
+        if (!item) {
+          const color = PALETTE[state.fingerTouches.size % PALETTE.length];
+          const dot = document.createElement("div");
+          dot.className = "touch-dot";
+          dot.style.background = color;
+          dot.style.color = color;
+          dot.style.left = `${x}px`;
+          dot.style.top = `${y}px`;
+          dot.textContent = state.fingerTouches.size + 1;
+          el.fingerArena.appendChild(dot);
+
+          item = { x, y, color, el: dot };
+          state.fingerTouches.set(id, item);
+          playTick(680, 0.04);
+          scheduleFingerCountdown();
+        } else {
+          item.x = x;
+          item.y = y;
+          item.el.style.left = `${x}px`;
+          item.el.style.top = `${y}px`;
+        }
+      }
+
+      function removeFingerDot(id) {
+        if (state.fingerLocked) return;
+        const item = state.fingerTouches.get(id);
+        if (item) {
+          if (item.el && item.el.parentNode) item.el.parentNode.removeChild(item.el);
+          state.fingerTouches.delete(id);
+          scheduleFingerCountdown();
+        }
+      }
+
+      // ============================================================
       // 10. EVENT LISTENERS
       // ============================================================
       // Tabs
@@ -1929,6 +2265,59 @@
       });
       el.generateGroupsBtn.addEventListener("click", generateGroups);
       el.copyGroupsBtn.addEventListener("click", copyGroups);
+
+      // Finger Picker events
+      el.pickBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.fingerPickCount = Number(btn.dataset.pick) || 1;
+          el.pickBtns.forEach(b => b.classList.toggle("active", b === btn));
+          resetFingerArena();
+        });
+      });
+
+      el.resetFingerBtn.addEventListener("click", () => {
+        resetFingerArena();
+        playFlip();
+      });
+
+      el.fingerArena.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        if (state.fingerLocked) return;
+        for (const touch of e.changedTouches) {
+          addOrMoveFingerDot(`t-${touch.identifier}`, touch.clientX, touch.clientY);
+        }
+      }, { passive: false });
+
+      el.fingerArena.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        if (state.fingerLocked) return;
+        for (const touch of e.changedTouches) {
+          addOrMoveFingerDot(`t-${touch.identifier}`, touch.clientX, touch.clientY);
+        }
+      }, { passive: false });
+
+      el.fingerArena.addEventListener("touchend", (e) => {
+        e.preventDefault();
+        for (const touch of e.changedTouches) {
+          removeFingerDot(`t-${touch.identifier}`);
+        }
+      }, { passive: false });
+
+      el.fingerArena.addEventListener("touchcancel", (e) => {
+        e.preventDefault();
+        for (const touch of e.changedTouches) {
+          removeFingerDot(`t-${touch.identifier}`);
+        }
+      }, { passive: false });
+
+      // Desktop mouse fallback simulation (click to drop dots)
+      let mouseSimId = 0;
+      el.fingerArena.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        if (state.fingerLocked) return;
+        mouseSimId += 1;
+        addOrMoveFingerDot(`m-${mouseSimId}`, e.clientX, e.clientY);
+      });
 
       // Modal events
       el.modalCloseBtn.addEventListener("click", () => {
