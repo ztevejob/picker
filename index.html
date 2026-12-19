@@ -2,7 +2,10 @@
 <html lang="id" class="h-full">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Pengacak Nama" />
   <title>Pengacak Nama Lokal — Created by Novi Riyanto</title>
   <style>
     :root {
@@ -24,6 +27,10 @@
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
       --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
       --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.16);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
     }
 
     [data-theme="dark"] {
@@ -47,35 +54,40 @@
       --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
     html, body {
       margin: 0;
       padding: 0;
       height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
     }
 
     body {
       display: flex;
       flex-direction: column;
       min-height: 100vh;
+      min-height: 100dvh;
       overflow-x: hidden;
     }
 
-    /* Projector Mode */
-    body.projector-mode .sidebar {
+    button, .flip-card, #wheelCanvas, .finger-arena {
+      touch-action: manipulation;
+    }
+
+    body.projector-mode .sidebar,
+    body.projector-mode .mobile-panel-bar {
       display: none !important;
     }
-    body.projector-mode .modal-winner {
-      font-size: clamp(2.8rem, 8vw, 4.5rem);
-    }
-    body.projector-mode .stage-title {
-      font-size: 1.9rem;
-    }
+    body.projector-mode .modal-winner { font-size: clamp(2.6rem, 8vw, 4.5rem); }
+    body.projector-mode .stage-title { font-size: 1.9rem; }
 
     /* Header */
     .topbar {
@@ -83,10 +95,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 16px;
+      padding: calc(10px + var(--safe-top)) calc(16px + var(--safe-right)) 10px calc(16px + var(--safe-left));
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      box-shadow: var(--shadow-sm);
       position: sticky;
       top: 0;
       z-index: 30;
@@ -98,38 +109,37 @@
       align-items: center;
       gap: 10px;
       font-weight: 800;
-      font-size: 1rem;
+      font-size: 0.98rem;
       letter-spacing: -0.02em;
+      flex-shrink: 0;
     }
 
     .brand-badge {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 10px;
       background: linear-gradient(135deg, #4f46e5, #06b6d4);
       color: #fff;
       display: grid;
       place-items: center;
-      font-size: 1.1rem;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+      font-size: 1rem;
+      flex-shrink: 0;
     }
 
     .brand-sub {
       display: block;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 600;
       color: var(--text-muted);
     }
 
-    /* Tabs */
     .tabs {
       display: flex;
-      gap: 4px;
+      gap: 3px;
       background: var(--surface-2);
-      padding: 4px;
+      padding: 3px;
       border-radius: 12px;
       border: 1px solid var(--border);
-      overflow-x: auto;
       max-width: 100%;
     }
 
@@ -138,524 +148,323 @@
       background: transparent;
       color: var(--text-muted);
       font-weight: 700;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       padding: 7px 11px;
+      min-height: 36px;
       border-radius: 9px;
       cursor: pointer;
+      white-space: nowrap;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-      transition: all 0.16s ease;
+      justify-content: center;
+      gap: 4px;
     }
-
-    .tab-btn:hover { color: var(--text); background: rgba(148, 163, 184, 0.14); }
     .tab-btn.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
 
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .top-actions { display: flex; align-items: center; gap: 5px; }
 
     .icon-btn {
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
       padding: 7px 10px;
+      min-height: 36px;
       border-radius: 10px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: all 0.15s ease;
+      white-space: nowrap;
     }
-
-    .icon-btn:hover { background: var(--surface-2); border-color: var(--primary); }
+    .icon-btn:hover { border-color: var(--primary); }
     .icon-btn.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
 
-    /* Workspace */
-    .workspace {
-      flex: 1;
-      display: flex;
-      min-height: 0;
-      position: relative;
+    /* Mobile quick bar */
+    .mobile-panel-bar {
+      display: none;
+      padding: 8px calc(12px + var(--safe-right)) 8px calc(12px + var(--safe-left));
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
+    .mobile-meta { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
+    .mobile-meta strong { color: var(--primary); }
+
+    /* Workspace */
+    .workspace { flex: 1; display: flex; min-height: 0; }
 
     .stage {
       flex: 1;
-      padding: 20px;
+      padding: 20px calc(20px + var(--safe-right)) 24px calc(20px + var(--safe-left));
       display: flex;
       flex-direction: column;
       align-items: center;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       min-width: 0;
     }
 
     .mode-panel {
       display: none;
       width: 100%;
-      max-width: 1060px;
+      max-width: 1040px;
       flex-direction: column;
       align-items: center;
-      animation: fadeIn 0.2s ease;
+      animation: fadeIn 0.18s ease;
     }
-
     .mode-panel.active { display: flex; }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(5px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
     .stage-header { text-align: center; margin-bottom: 16px; }
-    .stage-title { font-size: 1.5rem; font-weight: 800; margin: 0 0 4px 0; letter-spacing: -0.02em; }
-    .stage-subtitle { margin: 0; color: var(--text-muted); font-size: 0.92rem; }
+    .stage-title { font-size: clamp(1.25rem, 3vw, 1.55rem); font-weight: 800; margin: 0 0 4px 0; }
+    .stage-subtitle { margin: 0; color: var(--text-muted); font-size: 0.88rem; }
 
     /* Buttons */
     .btn-primary {
       background: linear-gradient(135deg, var(--primary), #6366f1);
-      color: #fff;
-      border: none;
-      padding: 12px 24px;
-      border-radius: 13px;
-      font-size: 1rem;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
-      transition: transform 0.12s ease, opacity 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
+      color: #fff; border: none; padding: 12px 22px; min-height: 44px;
+      border-radius: 13px; font-size: 0.96rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.28);
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     }
-    .btn-primary:hover:not(:disabled) { transform: translateY(-2px); }
     .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary, .btn-danger, .btn-emerald {
+      min-height: 44px; padding: 10px 15px; border-radius: 12px;
+      font-size: 0.88rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--rose-soft); color: var(--rose); border: 1px solid rgba(225, 29, 72, 0.25); }
+    .btn-emerald { background: var(--emerald); color: #fff; border: none; }
 
-    .btn-secondary {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-secondary:hover:not(:disabled) { background: var(--surface-2); border-color: var(--text-muted); }
+    .controls-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; width: 100%; }
 
-    .btn-danger {
-      background: var(--rose-soft);
-      color: var(--rose);
-      border: 1px solid rgba(225, 29, 72, 0.25);
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-danger:hover { background: var(--rose); color: #fff; }
+    /* Modes */
+    .wheel-stage { position: relative; display: flex; align-items: center; justify-content: center; margin: 4px auto 18px; width: min(82vw, 430px); height: min(82vw, 430px); }
+    #wheelCanvas { width: 100%; height: 100%; display: block; filter: drop-shadow(0 14px 28px rgba(15, 23, 42, 0.16)); cursor: pointer; }
+    .wheel-pointer { position: absolute; right: -12px; top: 50%; transform: translateY(-50%); border-top: 18px solid transparent; border-bottom: 18px solid transparent; border-right: 32px solid var(--rose); z-index: 5; pointer-events: none; }
+    .wheel-center-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: clamp(64px, 16vw, 74px); height: clamp(64px, 16vw, 74px); border-radius: 50%; background: var(--surface); border: 5px solid var(--primary); color: var(--primary); font-weight: 900; font-size: 0.78rem; cursor: pointer; z-index: 6; }
 
-    .btn-emerald {
-      background: var(--emerald);
-      color: #fff;
-      border: none;
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .controls-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    /* Mode 1: Wheel */
-    .wheel-stage {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 6px auto 18px;
-      width: min(82vw, 460px);
-      height: min(82vw, 460px);
-    }
-    #wheelCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      filter: drop-shadow(0 14px 28px rgba(15, 23, 42, 0.18));
-      cursor: pointer;
-    }
-    .wheel-pointer {
-      position: absolute;
-      right: -14px;
-      top: 50%;
-      transform: translateY(-50%);
-      border-top: 20px solid transparent;
-      border-bottom: 20px solid transparent;
-      border-right: 36px solid var(--rose);
-      filter: drop-shadow(-3px 3px 6px rgba(0, 0, 0, 0.25));
-      z-index: 5;
-      pointer-events: none;
-    }
-    .wheel-center-btn {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 76px;
-      height: 76px;
-      border-radius: 50%;
-      background: var(--surface);
-      border: 5px solid var(--primary);
-      color: var(--primary);
-      font-weight: 900;
-      font-size: 0.82rem;
-      cursor: pointer;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
-      z-index: 6;
-    }
-
-    /* Mode 2: Slot */
-    .slot-card {
-      width: 100%;
-      max-width: 680px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 26px 22px;
-      box-shadow: var(--shadow-md);
-      text-align: center;
-    }
-    .slot-window {
-      position: relative;
-      height: 220px;
-      overflow: hidden;
-      border-radius: 18px;
-      background: var(--surface-2);
-      border: 3px solid var(--primary);
-      margin-bottom: 20px;
-    }
-    .slot-highlight {
-      position: absolute;
-      left: 0; right: 0; top: 50%; height: 76px;
-      transform: translateY(-50%);
-      border-top: 2px dashed rgba(79, 70, 229, 0.45);
-      border-bottom: 2px dashed rgba(79, 70, 229, 0.45);
-      background: rgba(79, 70, 229, 0.08);
-      z-index: 2;
-      pointer-events: none;
-    }
+    .slot-card { width: 100%; max-width: 660px; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 22px 16px; box-shadow: var(--shadow-md); text-align: center; }
+    .slot-window { position: relative; height: 216px; overflow: hidden; border-radius: 16px; background: var(--surface-2); border: 3px solid var(--primary); margin-bottom: 18px; }
+    .slot-highlight { position: absolute; left: 0; right: 0; top: 50%; height: 76px; transform: translateY(-50%); border-top: 2px dashed rgba(79, 70, 229, 0.45); border-bottom: 2px dashed rgba(79, 70, 229, 0.45); background: rgba(79, 70, 229, 0.08); z-index: 2; pointer-events: none; }
     .slot-reel { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
-    .slot-item {
-      height: 76px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: clamp(1.5rem, 3.8vw, 2.3rem);
-      font-weight: 900;
-      color: var(--text);
-      padding: 0 20px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .slot-item { height: 76px; display: flex; align-items: center; justify-content: center; font-size: clamp(1.3rem, 4vw, 2.2rem); font-weight: 900; padding: 0 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .slot-item.winner { color: var(--primary); }
 
-    /* Mode 3: Cards */
-    .cards-grid {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
-      gap: 14px;
-      margin-top: 14px;
-    }
-    .flip-card { background: transparent; height: 110px; perspective: 1000px; cursor: pointer; }
-    .flip-card-inner {
-      position: relative; width: 100%; height: 100%;
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-      transform-style: preserve-3d;
-    }
-    .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
-    .flip-card-front, .flip-card-back {
-      position: absolute; inset: 0; backface-visibility: hidden;
-      border-radius: 16px; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; padding: 12px;
-      border: 2px solid var(--border); box-shadow: var(--shadow-sm);
-    }
+    .cards-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; margin-top: 14px; }
+    .flip-card { height: 104px; perspective: 1000px; cursor: pointer; }
+    .flip-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+    .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); -webkit-transform: rotateY(180deg); }
+    .flip-card-front, .flip-card-back { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; border: 2px solid var(--border); text-align: center; }
     .flip-card-front { background: linear-gradient(145deg, var(--primary), #6366f1); color: #fff; border-color: transparent; }
-    .flip-card-back { background: var(--surface); color: var(--text); border-color: var(--emerald); transform: rotateY(180deg); font-weight: 800; font-size: 1.05rem; word-break: break-word; }
-    .card-num { font-size: 2rem; font-weight: 900; line-height: 1; }
-    .card-hint { font-size: 0.7rem; font-weight: 700; opacity: 0.85; margin-top: 6px; text-transform: uppercase; }
+    .flip-card-back { background: var(--surface); border-color: var(--emerald); transform: rotateY(180deg); -webkit-transform: rotateY(180deg); font-weight: 800; word-break: break-word; }
+    .card-num { font-size: 1.85rem; font-weight: 900; line-height: 1; }
+    .card-hint { font-size: 0.68rem; font-weight: 700; opacity: 0.85; margin-top: 6px; text-transform: uppercase; }
 
-    /* Mode 4: Groups */
-    .group-controls {
-      width: 100%;
-      max-width: 820px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px 18px;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
-    .field { display: flex; flex-direction: column; gap: 5px; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
-    .field select, .field input {
-      background: var(--surface-2); color: var(--text);
-      border: 1px solid var(--border); border-radius: 10px;
-      padding: 9px 12px; font-size: 0.9rem; font-weight: 700;
-    }
-    .groups-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-    .group-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-sm); }
-    .group-card-head { padding: 11px 14px; color: #fff; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+    .group-controls { width: 100%; max-width: 820px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; display: flex; align-items: flex-end; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); flex: 1 1 140px; }
+    .field select, .field input { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-weight: 700; min-height: 42px; }
+    .groups-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+    .group-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .group-card-head { padding: 10px 14px; color: #fff; font-weight: 800; display: flex; justify-content: space-between; }
     .group-card-body { padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
-    .group-member { background: var(--surface-2); padding: 7px 10px; border-radius: 9px; font-weight: 700; font-size: 0.92rem; display: flex; gap: 8px; }
+    .group-member { background: var(--surface-2); padding: 7px 10px; border-radius: 9px; font-weight: 700; font-size: 0.9rem; display: flex; gap: 8px; }
 
-    /* Mode 5: Finger Picker */
     .pick-count-group { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); padding: 4px; border-radius: 12px; gap: 4px; }
-    .pick-btn { border: none; background: transparent; color: var(--text-muted); font-weight: 800; font-size: 0.85rem; padding: 7px 13px; border-radius: 9px; cursor: pointer; }
+    .pick-btn { border: none; background: transparent; color: var(--text-muted); font-weight: 800; font-size: 0.84rem; padding: 8px 14px; min-height: 40px; border-radius: 9px; cursor: pointer; }
     .pick-btn.active { background: var(--primary); color: #fff; }
-    .finger-arena {
-      position: relative; width: 100%; height: clamp(340px, 56vh, 520px);
-      background: radial-gradient(circle at center, var(--surface) 0%, var(--surface-2) 100%);
-      border: 3px dashed var(--primary); border-radius: 26px; overflow: hidden;
-      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-      box-shadow: var(--shadow-md); margin-top: 12px; cursor: crosshair;
-    }
-    .finger-status { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; pointer-events: none; z-index: 2; }
+    .finger-arena { position: relative; width: 100%; height: clamp(320px, 55dvh, 500px); background: radial-gradient(circle at center, var(--surface) 0%, var(--surface-2) 100%); border: 3px dashed var(--primary); border-radius: 24px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; margin-top: 12px; cursor: crosshair; }
+    .finger-status { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; z-index: 2; }
     .finger-countdown { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: clamp(4.5rem, 12vw, 7rem); font-weight: 900; color: var(--primary); opacity: 0.22; pointer-events: none; z-index: 1; }
-    .touch-dot {
-      position: absolute; width: 92px; height: 92px; margin-left: -46px; margin-top: -46px;
-      border-radius: 50%; border: 6px solid #fff; box-shadow: 0 10px 26px rgba(0,0,0,0.28);
-      display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 1.45rem;
-      pointer-events: none; z-index: 4; transition: opacity 0.25s ease, transform 0.2s ease;
-    }
+    .touch-dot { position: absolute; width: 86px; height: 86px; margin-left: -43px; margin-top: -43px; border-radius: 50%; border: 6px solid #fff; box-shadow: 0 10px 26px rgba(0,0,0,0.28); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 1.4rem; pointer-events: none; z-index: 4; transition: opacity 0.25s ease, transform 0.2s ease; }
     .touch-dot::after { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 4px solid currentColor; opacity: 0.45; animation: ringPulse 1.1s ease-out infinite; }
-    .touch-dot.winner { transform: scale(1.28); z-index: 6; box-shadow: 0 0 0 10px rgba(255,255,255,0.85), 0 0 40px currentColor; }
+    .touch-dot.winner { transform: scale(1.24); z-index: 6; box-shadow: 0 0 0 10px rgba(255,255,255,0.85), 0 0 40px currentColor; }
     .touch-dot.loser { opacity: 0.16; transform: scale(0.75); filter: grayscale(0.8); }
     @keyframes ringPulse { 0% { transform: scale(0.88); opacity: 0.65; } 100% { transform: scale(1.32); opacity: 0; } }
 
-    /* Mode 6: Duck Race */
-    .race-commentary {
-      background: var(--amber-soft); color: var(--amber);
-      padding: 8px 16px; border-radius: 99px; font-weight: 800; font-size: 0.9rem;
-      margin-bottom: 12px; min-height: 36px; display: inline-flex; align-items: center; gap: 8px;
-    }
-    .race-track {
-      width: 100%; background: var(--surface); border: 2px solid var(--border);
-      border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
-      position: relative; box-shadow: var(--shadow-md); overflow: hidden;
-    }
-    .race-lane {
-      position: relative; height: 44px; background: var(--surface-2); border-radius: 12px;
-      display: flex; align-items: center; padding: 0 12px; overflow: hidden;
-      border-right: 6px dashed var(--rose);
-    }
-    .lane-name { font-weight: 800; font-size: 0.85rem; color: var(--text-muted); z-index: 1; white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
-    .duck-runner {
-      position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
-      display: inline-flex; align-items: center; gap: 5px; font-size: 1.5rem;
-      transition: left 0.12s linear; z-index: 2; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
-    }
-    .duck-runner .duck-tag {
-      font-size: 0.72rem; font-weight: 800; background: var(--surface); color: var(--text);
-      padding: 2px 7px; border-radius: 99px; border: 1px solid var(--border);
-    }
+    .race-commentary { background: var(--amber-soft); color: var(--amber); padding: 8px 16px; border-radius: 99px; font-weight: 800; font-size: 0.86rem; margin-bottom: 12px; text-align: center; }
+    .race-track { width: 100%; background: var(--surface); border: 2px solid var(--border); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+    .race-lane { position: relative; height: 44px; background: var(--surface-2); border-radius: 12px; display: flex; align-items: center; padding: 0 10px; overflow: hidden; border-right: 6px dashed var(--rose); }
+    .lane-name { font-weight: 800; font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
+    .duck-runner { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; font-size: 1.45rem; transition: left 0.12s linear; z-index: 2; }
+    .duck-runner .duck-tag { font-size: 0.7rem; font-weight: 800; background: var(--surface); color: var(--text); padding: 2px 6px; border-radius: 99px; border: 1px solid var(--border); max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    /* Mode 7: Elimination */
-    .elim-grid {
-      width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-      gap: 12px; margin: 14px 0 18px;
-    }
-    .elim-chip {
-      background: var(--surface); border: 2px solid var(--primary); color: var(--text);
-      padding: 16px 12px; border-radius: 16px; font-weight: 800; font-size: 1.05rem;
-      text-align: center; box-shadow: var(--shadow-sm); transition: all 0.28s ease;
-    }
-    .elim-chip.out {
-      opacity: 0.28; border-color: var(--border); text-decoration: line-through;
-      transform: scale(0.92); background: var(--surface-2);
-    }
-    .elim-chip.champion {
-      border-color: var(--emerald); background: var(--emerald-soft); color: var(--emerald);
-      transform: scale(1.08); box-shadow: 0 10px 24px rgba(16, 185, 129, 0.28);
-    }
+    .elim-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px; margin: 14px 0 18px; }
+    .elim-chip { background: var(--surface); border: 2px solid var(--primary); padding: 14px 10px; border-radius: 16px; font-weight: 800; text-align: center; word-break: break-word; }
+    .elim-chip.out { opacity: 0.28; border-color: var(--border); text-decoration: line-through; background: var(--surface-2); }
+    .elim-chip.champion { border-color: var(--emerald); background: var(--emerald-soft); color: var(--emerald); }
 
-    /* Mode 8: Timer Bomb */
-    .bomb-card {
-      width: 100%; max-width: 620px; background: var(--surface); border: 2px solid var(--border);
-      border-radius: 26px; padding: 30px 24px; text-align: center; box-shadow: var(--shadow-md);
-    }
-    .bomb-icon {
-      font-size: 5rem; line-height: 1; margin-bottom: 10px; display: inline-block;
-      transition: transform 0.1s ease;
-    }
+    .bomb-card { width: 100%; max-width: 600px; background: var(--surface); border: 2px solid var(--border); border-radius: 24px; padding: 28px 20px; text-align: center; box-shadow: var(--shadow-md); }
+    .bomb-icon { font-size: 4.5rem; line-height: 1; margin-bottom: 10px; display: inline-block; }
     .bomb-icon.ticking { animation: bombShake 0.28s infinite; }
-    @keyframes bombShake {
-      0%, 100% { transform: rotate(-6deg) scale(1.04); }
-      50% { transform: rotate(6deg) scale(1.1); }
-    }
-    .bomb-target {
-      font-size: clamp(2rem, 6vw, 3.2rem); font-weight: 900; color: var(--primary);
-      margin: 10px 0 22px; min-height: 1.3em;
-    }
+    @keyframes bombShake { 0%, 100% { transform: rotate(-6deg) scale(1.04); } 50% { transform: rotate(6deg) scale(1.1); } }
+    .bomb-target { font-size: clamp(1.85rem, 6vw, 3.1rem); font-weight: 900; color: var(--primary); margin: 10px 0 22px; min-height: 1.3em; word-break: break-word; }
     .bomb-target.exploded { color: var(--rose); }
 
-    /* Sidebar */
+    /* Simplified Sidebar with 3 clean sub-tabs */
     .sidebar {
-      width: 350px; flex-shrink: 0; background: var(--surface);
+      width: 330px; flex-shrink: 0; background: var(--surface);
       border-left: 1px solid var(--border); display: flex; flex-direction: column;
-      overflow-y: auto;
+      padding-bottom: var(--safe-bottom);
     }
-    .side-section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
-    .side-title {
-      font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
-      color: var(--text-muted); margin: 0 0 8px 0; display: flex; align-items: center; justify-content: space-between;
+    .side-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
     }
-    .count-pill { background: var(--primary-soft); color: var(--primary); padding: 2px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 800; }
-    .preset-row { display: flex; gap: 6px; margin-bottom: 6px; }
-    .preset-row select { flex: 1; min-width: 0; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 6px 8px; font-size: 0.82rem; font-weight: 700; }
-    .mini-btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 6px 9px; font-size: 0.76rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .mini-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .side-tab-btn {
+      border: none; background: transparent; color: var(--text-muted);
+      font-size: 0.78rem; font-weight: 800; padding: 8px 6px; min-height: 36px;
+      border-radius: 9px; cursor: pointer;
+    }
+    .side-tab-btn.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+    .side-pane { display: none; padding: 14px 16px; flex-direction: column; gap: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1; }
+    .side-pane.active { display: flex; }
+
+    .side-label { font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; }
+    .count-pill { background: var(--primary-soft); color: var(--primary); padding: 2px 8px; border-radius: 99px; font-size: 0.72rem; }
+    .preset-row { display: flex; gap: 6px; }
+    .preset-row select { flex: 1; min-width: 0; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 8px; font-weight: 700; min-height: 40px; }
+    .mini-btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; min-height: 40px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
     .mini-btn.danger:hover { border-color: var(--rose); color: var(--rose); }
 
-    textarea.side-ta {
-      width: 100%; min-height: 120px; resize: vertical; background: var(--surface-2); color: var(--text);
-      border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 0.86rem; font-weight: 600;
-      line-height: 1.45; font-family: inherit; outline: none;
-    }
+    textarea.side-ta { width: 100%; min-height: 150px; resize: vertical; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 0.92rem; font-weight: 600; line-height: 1.45; font-family: inherit; outline: none; }
     textarea.side-ta:focus { border-color: var(--primary); background: var(--surface); }
 
-    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
-    .toggle-row input { width: 16px; height: 16px; accent-color: var(--primary); }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.84rem; font-weight: 700; cursor: pointer; min-height: 36px; }
+    .toggle-row input { width: 20px; height: 20px; accent-color: var(--primary); }
 
-    /* Live Scoreboard */
-    .score-list { display: flex; flex-direction: column; gap: 6px; max-height: 170px; overflow-y: auto; }
-    .score-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      background: var(--surface-2); padding: 6px 8px; border-radius: 9px; font-size: 0.82rem; font-weight: 700;
-    }
+    .score-list { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
+    .score-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--surface-2); padding: 7px 9px; border-radius: 9px; font-size: 0.84rem; font-weight: 700; }
     .score-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-    .score-val { color: var(--primary); font-weight: 900; min-width: 30px; text-align: right; }
-    .score-btns { display: flex; gap: 3px; }
-    .sbtn { border: none; border-radius: 6px; padding: 3px 6px; font-size: 0.7rem; font-weight: 800; cursor: pointer; color: #fff; }
+    .score-val { color: var(--primary); font-weight: 900; min-width: 28px; text-align: right; }
+    .score-btns { display: flex; gap: 4px; }
+    .sbtn { border: none; border-radius: 7px; padding: 6px 8px; min-height: 30px; font-size: 0.72rem; font-weight: 800; cursor: pointer; color: #fff; }
     .sbtn.p10 { background: #10b981; }
     .sbtn.p25 { background: #4f46e5; }
     .sbtn.m5 { background: #e11d48; }
 
-    .history-list { display: flex; flex-wrap: wrap; gap: 5px; max-height: 110px; overflow-y: auto; }
+    .history-list { display: flex; flex-wrap: wrap; gap: 5px; max-height: 130px; overflow-y: auto; }
     .history-chip { background: var(--emerald-soft); color: var(--emerald); padding: 4px 9px; border-radius: 99px; font-size: 0.76rem; font-weight: 700; }
-    .empty-state { color: var(--text-muted); font-size: 0.8rem; font-style: italic; }
+    .empty-state { color: var(--text-muted); font-size: 0.82rem; font-style: italic; }
 
-    /* Footer */
-    footer {
-      padding: 10px 20px;
-      text-align: center;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      letter-spacing: 0.01em;
-    }
+    footer { padding: 10px calc(16px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(16px + var(--safe-left)); text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); background: var(--surface); border-top: 1px solid var(--border); }
     footer strong { color: var(--primary); }
 
-    /* Winner Modal */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.68);
-      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center;
-      padding: 20px; z-index: 60;
-    }
-    .modal-backdrop.open { display: flex; animation: fadeIn 0.2s ease; }
-    .modal-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 26px;
-      padding: 32px 26px; width: 100%; max-width: 560px; text-align: center;
-      box-shadow: var(--shadow-lg); position: relative; z-index: 62;
-    }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.68); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: calc(20px + var(--safe-top)) calc(16px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(16px + var(--safe-left)); z-index: 60; }
+    .modal-backdrop.open { display: flex; animation: fadeIn 0.18s ease; }
+    .modal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 28px 22px; width: 100%; max-width: 500px; text-align: center; box-shadow: var(--shadow-lg); position: relative; z-index: 62; }
     .modal-label { display: inline-block; background: var(--amber-soft); color: var(--amber); padding: 6px 14px; border-radius: 99px; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; margin-bottom: 12px; }
-    .modal-winner { font-size: clamp(2rem, 6vw, 3.2rem); font-weight: 900; color: var(--primary); line-height: 1.15; margin: 0 0 14px 0; word-break: break-word; }
-    .challenge-box {
-      background: var(--primary-soft); border: 2px dashed var(--primary); color: var(--text);
-      padding: 12px 16px; border-radius: 14px; font-weight: 800; font-size: 1rem; margin: 0 auto 20px;
-    }
+    .modal-winner { font-size: clamp(1.9rem, 6.5vw, 3.1rem); font-weight: 900; color: var(--primary); line-height: 1.15; margin: 0 0 14px 0; word-break: break-word; }
+    .challenge-box { background: var(--primary-soft); border: 2px dashed var(--primary); padding: 12px 16px; border-radius: 14px; font-weight: 800; margin: 0 auto 20px; }
     .challenge-box small { display: block; font-size: 0.72rem; color: var(--primary); text-transform: uppercase; margin-bottom: 4px; }
     .modal-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
     #confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 61; }
-    .toast {
-      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
-      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 12px;
-      font-size: 0.86rem; font-weight: 700; opacity: 0; pointer-events: none; transition: all 0.22s ease; z-index: 80;
-    }
+    .toast { position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 0.86rem; font-weight: 700; opacity: 0; pointer-events: none; transition: all 0.22s ease; z-index: 80; max-width: calc(100vw - 32px); text-align: center; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @media (max-width: 960px) {
+    /* Grid 4x2 di iPad & iPhone agar SEMUA 8 mode langsung terlihat tanpa scroll */
+    @media (max-width: 1024px) {
+      .tabs {
+        order: 3;
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        padding: 4px;
+      }
+      .tab-btn {
+        padding: 8px 4px;
+        font-size: 0.78rem;
+        min-height: 40px;
+      }
+      .sidebar { width: 300px; }
+    }
+
+    @media (max-width: 900px) {
+      .mobile-panel-bar { display: flex; }
       .workspace { flex-direction: column; }
-      .sidebar { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+      .sidebar {
+        display: none;
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+      .sidebar.open { display: flex; }
+      .stage { overflow-y: visible; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar { padding: calc(8px + var(--safe-top)) calc(12px + var(--safe-right)) 8px calc(12px + var(--safe-left)); gap: 8px; }
+      .brand-sub { display: none; }
+      .icon-btn { padding: 6px 8px; font-size: 0.74rem; min-height: 34px; }
+      .tab-btn {
+        flex-direction: column;
+        gap: 2px;
+        padding: 7px 2px;
+        font-size: 0.7rem;
+        line-height: 1.1;
+        min-height: 46px;
+      }
+      .tab-icon { font-size: 1.1rem; }
+      .stage { padding: 14px calc(12px + var(--safe-right)) 18px calc(12px + var(--safe-left)); }
+      .wheel-stage { width: min(86vw, 330px); height: min(86vw, 330px); }
+      .cards-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+      .groups-grid { grid-template-columns: 1fr; }
+      .controls-row .btn-primary, .controls-row .btn-secondary, .controls-row .btn-danger, .controls-row .btn-emerald { flex: 1 1 auto; }
+      .modal-actions button { flex: 1 1 calc(50% - 8px); }
+      input, select, textarea, .field select, .field input, .preset-row select, textarea.side-ta { font-size: 16px !important; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Header -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-badge">🎲</div>
       <div>
         Pengacak Nama Lokal
-        <span class="brand-sub">8 Mode • Siap Proyektor • 100% Offline</span>
+        <span class="brand-sub">8 Mode • Offline</span>
       </div>
     </div>
 
-    <nav class="tabs" aria-label="Mode Pengacak">
-      <button class="tab-btn active" data-mode="wheel">🎡 Roda Putar</button>
-      <button class="tab-btn" data-mode="slot">🎰 Mesin Slot</button>
-      <button class="tab-btn" data-mode="cards">🃏 Kartu Misteri</button>
-      <button class="tab-btn" data-mode="groups">👥 Bagi Kelompok</button>
-      <button class="tab-btn" data-mode="finger">👆 Sentuh Jari</button>
-      <button class="tab-btn" data-mode="race">🦆 Balapan Bebek</button>
-      <button class="tab-btn" data-mode="elim">🥊 Eliminasi</button>
-      <button class="tab-btn" data-mode="bomb">💣 Timer Bomb</button>
-    </nav>
-
     <div class="top-actions">
-      <button class="icon-btn active" id="soundToggle">🔊 ON</button>
-      <button class="icon-btn" id="themeToggle">🌙 Gelap</button>
-      <button class="icon-btn" id="projectorToggle" title="Sembunyikan sidebar & perbesar teks pemenang">📽️ Proyektor</button>
-      <button class="icon-btn" id="copyWaBtn" title="Salin rekap riwayat, skor & kelompok untuk WhatsApp">📲 Rekap WA</button>
+      <button class="icon-btn active" id="soundToggle">🔊</button>
+      <button class="icon-btn" id="themeToggle">🌙</button>
+      <button class="icon-btn" id="projectorToggle" title="Mode Proyektor">📽️</button>
+      <button class="icon-btn" id="copyWaBtn" title="Salin Rekap WA">📲 WA</button>
     </div>
+
+    <nav class="tabs" aria-label="Mode Pengacak">
+      <button class="tab-btn active" data-mode="wheel"><span class="tab-icon">🎡</span><span>Roda</span></button>
+      <button class="tab-btn" data-mode="slot"><span class="tab-icon">🎰</span><span>Slot</span></button>
+      <button class="tab-btn" data-mode="cards"><span class="tab-icon">🃏</span><span>Kartu</span></button>
+      <button class="tab-btn" data-mode="groups"><span class="tab-icon">👥</span><span>Kelompok</span></button>
+      <button class="tab-btn" data-mode="finger"><span class="tab-icon">👆</span><span>Jari</span></button>
+      <button class="tab-btn" data-mode="race"><span class="tab-icon">🦆</span><span>Bebek</span></button>
+      <button class="tab-btn" data-mode="elim"><span class="tab-icon">🥊</span><span>Eliminasi</span></button>
+      <button class="tab-btn" data-mode="bomb"><span class="tab-icon">💣</span><span>Bom</span></button>
+    </nav>
   </header>
 
-  <!-- Main Workspace -->
+  <div class="mobile-panel-bar">
+    <span class="mobile-meta">Aktif: <strong id="mobileActiveCount">0</strong> • Riwayat: <strong id="mobileHistoryCount">0</strong></span>
+    <button class="mini-btn" id="toggleSidebarBtn">⚙️ Peserta & Aturan</button>
+  </div>
+
   <div class="workspace">
     <main class="stage">
-
-      <!-- Mode 1: Spin Wheel -->
       <section class="mode-panel active" id="mode-wheel">
         <div class="stage-header">
           <h1 class="stage-title">Roda Putar</h1>
-          <p class="stage-subtitle">Klik roda atau tombol putar untuk memilih peserta secara acak.</p>
+          <p class="stage-subtitle">Ketuk roda atau tombol untuk mengacak.</p>
         </div>
         <div class="wheel-stage">
           <canvas id="wheelCanvas" width="520" height="520"></canvas>
@@ -664,15 +473,14 @@
         </div>
         <div class="controls-row">
           <button class="btn-primary" id="spinBtn">🎡 Putar Roda</button>
-          <button class="btn-secondary" id="shuffleWheelBtn">🔀 Acak Urutan</button>
+          <button class="btn-secondary" id="shuffleWheelBtn">🔀 Acak</button>
         </div>
       </section>
 
-      <!-- Mode 2: Slot Machine -->
       <section class="mode-panel" id="mode-slot">
         <div class="stage-header">
-          <h1 class="stage-title">Mesin Slot / Gacha</h1>
-          <p class="stage-subtitle">Nama bergulir cepat lalu melambat secara dramatis.</p>
+          <h1 class="stage-title">Mesin Slot</h1>
+          <p class="stage-subtitle">Guliran cepat lalu berhenti dramatis.</p>
         </div>
         <div class="slot-card">
           <div class="slot-window">
@@ -683,28 +491,26 @@
         </div>
       </section>
 
-      <!-- Mode 3: Mystery Cards -->
       <section class="mode-panel" id="mode-cards">
         <div class="stage-header">
           <h1 class="stage-title">Kartu Misteri</h1>
-          <p class="stage-subtitle">Pilih nomor kartu untuk membuka nama di baliknya.</p>
+          <p class="stage-subtitle">Pilih nomor kartu untuk membuka nama.</p>
         </div>
         <div class="controls-row">
-          <button class="btn-primary" id="shuffleCardsBtn">🔀 Acak Ulang Kartu</button>
+          <button class="btn-primary" id="shuffleCardsBtn">🔀 Acak Ulang</button>
           <button class="btn-secondary" id="revealAllCardsBtn">👀 Buka Semua</button>
         </div>
         <div class="cards-grid" id="cardsGrid"></div>
       </section>
 
-      <!-- Mode 4: Group Generator -->
       <section class="mode-panel" id="mode-groups">
         <div class="stage-header">
           <h1 class="stage-title">Bagi Kelompok</h1>
-          <p class="stage-subtitle">Bagi daftar peserta menjadi sejumlah kelompok secara acak dan adil.</p>
+          <p class="stage-subtitle">Pembagian acak & adil.</p>
         </div>
         <div class="group-controls">
           <div class="field">
-            <label for="groupMode">Metode Pembagian</label>
+            <label for="groupMode">Metode</label>
             <select id="groupMode">
               <option value="count">Jumlah Kelompok</option>
               <option value="size">Anggota per Kelompok</option>
@@ -714,17 +520,16 @@
             <label for="groupValue" id="groupValueLabel">Jumlah Kelompok</label>
             <input type="number" id="groupValue" min="1" max="50" value="3" />
           </div>
-          <button class="btn-primary" id="generateGroupsBtn">⚡ Buat Kelompok</button>
-          <button class="btn-emerald" id="copyGroupsBtn">📋 Salin Hasil</button>
+          <button class="btn-primary" id="generateGroupsBtn">⚡ Buat</button>
+          <button class="btn-emerald" id="copyGroupsBtn">📋 Salin</button>
         </div>
         <div class="groups-grid" id="groupsGrid"></div>
       </section>
 
-      <!-- Mode 5: Finger Picker (Multi-Touch) -->
       <section class="mode-panel" id="mode-finger">
         <div class="stage-header">
-          <h1 class="stage-title">Sentuh Jari (Multi-Touch)</h1>
-          <p class="stage-subtitle">Tempelkan jari di layar iPad/tablet. Otomatis terkunci setelah hitung mundur 2,5 detik.</p>
+          <h1 class="stage-title">Sentuh Jari</h1>
+          <p class="stage-subtitle">Tempelkan jari lalu tunggu hitung mundur 2,5 detik.</p>
         </div>
         <div class="controls-row">
           <div class="pick-count-group">
@@ -737,45 +542,41 @@
         <div class="finger-arena" id="fingerArena">
           <div class="finger-countdown" id="fingerCountdown"></div>
           <div class="finger-status" id="fingerStatus">
-            <div style="font-size:3rem;margin-bottom:8px;">🖐️</div>
-            <div style="font-size:1.3rem;font-weight:800;">Tempelkan jari kalian di sini!</div>
-            <div style="font-size:0.9rem;color:var(--text-muted);font-weight:600;margin-top:4px;">Optimal untuk Safari iPad • Di desktop, klik beberapa titik sebagai simulasi.</div>
+            <div style="font-size:2.8rem;margin-bottom:8px;">🖐️</div>
+            <div style="font-size:1.15rem;font-weight:800;">Tempelkan jari di sini</div>
           </div>
         </div>
       </section>
 
-      <!-- Mode 6: Duck Race -->
       <section class="mode-panel" id="mode-race">
         <div class="stage-header">
-          <h1 class="stage-title">Balapan Bebek (Duck Race)</h1>
-          <p class="stage-subtitle">Setiap peserta punya bebek dengan kecepatan dan <em>boost</em> acak!</p>
+          <h1 class="stage-title">Balapan Bebek</h1>
+          <p class="stage-subtitle">Kecepatan & boost acak menuju garis finis.</p>
         </div>
-        <div class="race-commentary" id="raceCommentary">🏁 Siap-siap di garis start!</div>
+        <div class="race-commentary" id="raceCommentary">🏁 Siap di garis start!</div>
         <div class="race-track" id="raceTrack"></div>
         <div class="controls-row" style="margin-top:16px;">
-          <button class="btn-primary" id="startRaceBtn">🦆 Mulai Balapan</button>
-          <button class="btn-secondary" id="resetRaceBtn">↺ Reset Lintasan</button>
+          <button class="btn-primary" id="startRaceBtn">🦆 Mulai</button>
+          <button class="btn-secondary" id="resetRaceBtn">↺ Reset</button>
         </div>
       </section>
 
-      <!-- Mode 7: Elimination / Last Standing -->
       <section class="mode-panel" id="mode-elim">
         <div class="stage-header">
-          <h1 class="stage-title">Eliminasi (Last Standing)</h1>
-          <p class="stage-subtitle">Klik untuk mengeliminasi peserta satu per satu hingga tersisa 1 pemenang terakhir.</p>
+          <h1 class="stage-title">Eliminasi</h1>
+          <p class="stage-subtitle">Sisa 1 pemenang terakhir.</p>
         </div>
         <div class="controls-row">
-          <button class="btn-danger" id="elimOneBtn">💥 Eliminasi 1 Nama</button>
-          <button class="btn-secondary" id="resetElimBtn">↺ Reset Arena</button>
+          <button class="btn-danger" id="elimOneBtn">💥 Eliminasi 1</button>
+          <button class="btn-secondary" id="resetElimBtn">↺ Reset</button>
         </div>
         <div class="elim-grid" id="elimGrid"></div>
       </section>
 
-      <!-- Mode 8: Timer Bomb / Hot Potato -->
       <section class="mode-panel" id="mode-bomb">
         <div class="stage-header">
-          <h1 class="stage-title">Timer Bomb (Hot Potato)</h1>
-          <p class="stage-subtitle">Bom berpindah acak antar nama. Siapa yang kebagian saat meledak, wajib tampil!</p>
+          <h1 class="stage-title">Timer Bomb</h1>
+          <p class="stage-subtitle">Yang memegang saat meledak harus tampil.</p>
         </div>
         <div class="bomb-card">
           <div class="bomb-icon" id="bombIcon">💣</div>
@@ -785,87 +586,76 @@
           </div>
         </div>
       </section>
-
     </main>
 
-    <!-- Facilitator Sidebar -->
+    <!-- Simplified 3-Tab Sidebar -->
     <aside class="sidebar" id="sidebar">
-      <div class="side-section">
-        <h2 class="side-title">Preset Daftar Tersimpan</h2>
-        <div class="preset-row">
-          <select id="presetSelect"></select>
-          <button class="mini-btn" id="savePresetBtn">💾 Simpan</button>
-          <button class="mini-btn danger" id="deletePresetBtn">🗑</button>
-        </div>
+      <div class="side-tabs" role="tablist">
+        <button class="side-tab-btn active" data-side="roster">Peserta</button>
+        <button class="side-tab-btn" data-side="scores">Skor & Riwayat</button>
+        <button class="side-tab-btn" data-side="rules">Aturan</button>
       </div>
 
-      <div class="side-section">
-        <h2 class="side-title">
-          Peserta Aktif
-          <span class="count-pill" id="activeCount">0</span>
-        </h2>
+      <div class="side-pane active" id="pane-roster">
+        <div class="side-label">Preset</div>
+        <div class="preset-row">
+          <select id="presetSelect"></select>
+          <button class="mini-btn" id="savePresetBtn">💾</button>
+          <button class="mini-btn danger" id="deletePresetBtn">🗑</button>
+        </div>
+
+        <div class="side-label">Daftar Aktif <span class="count-pill" id="activeCount">0</span></div>
         <textarea class="side-ta" id="namesInput" placeholder="Satu nama per baris..."></textarea>
-        <label class="toggle-row">
-          <span>Hapus otomatis setelah terpilih</span>
-          <input type="checkbox" id="autoExcludeToggle" />
-        </label>
-        <div style="display:flex;gap:6px;margin-top:10px;">
+
+        <div style="display:flex;gap:6px;">
           <button class="mini-btn" id="shuffleListBtn" style="flex:1;">🔀 Acak</button>
           <button class="mini-btn danger" id="clearListBtn" style="flex:1;">🧹 Kosongkan</button>
         </div>
       </div>
 
-      <div class="side-section">
-        <h2 class="side-title">Kartu Tantangan (Challenge)</h2>
-        <label class="toggle-row" style="margin-top:0;margin-bottom:8px;">
-          <span>Tampilkan tantangan saat menang</span>
+      <div class="side-pane" id="pane-scores">
+        <div class="side-label">
+          Papan Skor
+          <button class="mini-btn danger" id="resetScoresBtn" style="padding:2px 8px;min-height:28px;font-size:0.7rem;">Reset</button>
+        </div>
+        <div class="score-list" id="scoreList"></div>
+
+        <div class="side-label" style="margin-top:6px;">Sudah Tampil <span class="count-pill" id="historyCount">0</span></div>
+        <div class="history-list" id="historyList"></div>
+        <button class="btn-secondary" id="resetHistoryBtn" style="width:100%;">↺ Kembalikan Semua</button>
+      </div>
+
+      <div class="side-pane" id="pane-rules">
+        <label class="toggle-row">
+          <span>Hapus otomatis setelah terpilih</span>
+          <input type="checkbox" id="autoExcludeToggle" />
+        </label>
+        <label class="toggle-row">
+          <span>Tampilkan kartu tantangan</span>
           <input type="checkbox" id="challengeToggle" />
         </label>
-        <textarea class="side-ta" id="challengeInput" style="min-height:80px;" placeholder="Satu tantangan per baris..."></textarea>
-      </div>
-
-      <div class="side-section">
-        <h2 class="side-title">
-          Papan Skor Live
-          <button class="mini-btn danger" id="resetScoresBtn" style="padding:2px 7px;font-size:0.68rem;">Reset</button>
-        </h2>
-        <div class="score-list" id="scoreList"></div>
-      </div>
-
-      <div class="side-section">
-        <h2 class="side-title">
-          Sudah Tampil
-          <span class="count-pill" id="historyCount">0</span>
-        </h2>
-        <div class="history-list" id="historyList"></div>
-        <button class="btn-secondary" id="resetHistoryBtn" style="width:100%;margin-top:10px;justify-content:center;padding:7px;font-size:0.8rem;">
-          ↺ Kembalikan Semua ke Daftar
-        </button>
+        <div class="side-label">Daftar Tantangan</div>
+        <textarea class="side-ta" id="challengeInput" style="min-height:130px;"></textarea>
       </div>
     </aside>
   </div>
 
-  <!-- Footer Attribution -->
-  <footer>
-    Created by <strong>Novi Riyanto</strong> • 100% Offline Local Randomizer
-  </footer>
+  <footer>Created by <strong>Novi Riyanto</strong> • 100% Offline</footer>
 
-  <!-- Confetti -->
   <canvas id="confettiCanvas"></canvas>
 
-  <!-- Winner Modal -->
   <div class="modal-backdrop" id="winnerModal" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-label">🎉 Terpilih!</div>
       <h2 class="modal-winner" id="modalWinnerName">—</h2>
       <div class="challenge-box" id="modalChallengeBox" style="display:none;">
-        <small>🎯 Kartu Tantangan</small>
+        <small>🎯 Tantangan</small>
         <span id="modalChallengeText">—</span>
       </div>
       <div class="modal-actions">
         <button class="btn-emerald" id="modalPlus10Btn">+10 Poin</button>
-        <button class="btn-primary" id="modalCloseBtn">Lanjut / Tutup</button>
-        <button class="btn-danger" id="modalRemoveBtn">Hapus Nama</button>
+        <button class="btn-primary" id="modalCloseBtn">Lanjut</button>
+        <button class="btn-danger" id="modalRemoveBtn">Hapus</button>
       </div>
     </div>
   </div>
@@ -874,135 +664,40 @@
 
   <script>
     (() => {
-      const DEFAULT_NAMES = [
-        "Andi", "Budi", "Citra", "Dewi", "Eko",
-        "Fajar", "Gita", "Hendra", "Indah", "Joko"
-      ];
-      const DEFAULT_CHALLENGES = [
-        "60-sec pitch produk andalan!",
-        "Objection handling: 'Harganya kemahalan'",
-        "3-word summary materi sesi ini",
-        "Roleplay pembuka sapaan pelanggan",
-        "Skip / Pass (bebas 1 kali!)"
-      ];
-      const PALETTE = [
-        "#4f46e5", "#059669", "#d97706", "#e11d48", "#0284c7",
-        "#7c3aed", "#0d9488", "#ea580c", "#db2777", "#2563eb"
-      ];
+      const DEFAULT_NAMES = ["Andi", "Budi", "Citra", "Dewi", "Eko", "Fajar", "Gita", "Hendra", "Indah", "Joko"];
+      const DEFAULT_CHALLENGES = ["60-sec pitch produk andalan!", "Objection handling: 'Harganya kemahalan'", "3-word summary materi sesi ini", "Roleplay pembuka sapaan pelanggan", "Skip / Pass (bebas 1 kali!)"];
+      const PALETTE = ["#4f46e5", "#059669", "#d97706", "#e11d48", "#0284c7", "#7c3aed", "#0d9488", "#ea580c", "#db2777", "#2563eb"];
       const STORAGE_KEY = "pengacak_nama_lokal_v2";
 
       let state = {
-        activeNames: [...DEFAULT_NAMES],
-        historyNames: [],
-        presets: { "Default": [...DEFAULT_NAMES] },
-        currentPreset: "Default",
-        scores: {},
-        challengeEnabled: true,
-        challenges: [...DEFAULT_CHALLENGES],
-        autoExclude: false,
-        soundOn: true,
-        theme: "light",
-        projector: false,
-        // Wheel
-        wheelAngle: 0,
-        isSpinning: false,
-        // Slot
-        isSlotting: false,
-        // Cards
-        cards: [],
-        // Groups
-        lastGroups: [],
-        // Finger
-        fingerPickCount: 1,
-        fingerLocked: false,
-        fingerTouches: new Map(),
-        fingerCountdownTimer: null,
-        fingerCountdownInterval: null,
-        // Race
-        raceRunning: false,
-        raceRaf: null,
-        // Elim
-        elimOut: new Set(),
-        // Bomb
-        bombRunning: false,
-        // Modal
-        lastWinner: null
+        activeNames: [...DEFAULT_NAMES], historyNames: [], presets: { "Default": [...DEFAULT_NAMES] }, currentPreset: "Default",
+        scores: {}, challengeEnabled: true, challenges: [...DEFAULT_CHALLENGES], autoExclude: false, soundOn: true, theme: "light", projector: false,
+        wheelAngle: 0, isSpinning: false, isSlotting: false, cards: [], lastGroups: [],
+        fingerPickCount: 1, fingerLocked: false, fingerTouches: new Map(), fingerCountdownTimer: null, fingerCountdownInterval: null,
+        raceRunning: false, raceRaf: null, elimOut: new Set(), bombRunning: false, lastWinner: null
       };
 
       const $ = id => document.getElementById(id);
       const el = {
-        tabs: document.querySelectorAll(".tab-btn"),
-        panels: document.querySelectorAll(".mode-panel"),
-        soundToggle: $("soundToggle"),
-        themeToggle: $("themeToggle"),
-        projectorToggle: $("projectorToggle"),
-        copyWaBtn: $("copyWaBtn"),
-        presetSelect: $("presetSelect"),
-        savePresetBtn: $("savePresetBtn"),
-        deletePresetBtn: $("deletePresetBtn"),
-        namesInput: $("namesInput"),
-        activeCount: $("activeCount"),
-        autoExcludeToggle: $("autoExcludeToggle"),
-        shuffleListBtn: $("shuffleListBtn"),
-        clearListBtn: $("clearListBtn"),
-        challengeToggle: $("challengeToggle"),
-        challengeInput: $("challengeInput"),
-        scoreList: $("scoreList"),
-        resetScoresBtn: $("resetScoresBtn"),
-        historyList: $("historyList"),
-        historyCount: $("historyCount"),
-        resetHistoryBtn: $("resetHistoryBtn"),
-        // Wheel
-        wheelCanvas: $("wheelCanvas"),
-        wheelCenterBtn: $("wheelCenterBtn"),
-        spinBtn: $("spinBtn"),
-        shuffleWheelBtn: $("shuffleWheelBtn"),
-        // Slot
-        slotReel: $("slotReel"),
-        slotSpinBtn: $("slotSpinBtn"),
-        // Cards
-        cardsGrid: $("cardsGrid"),
-        shuffleCardsBtn: $("shuffleCardsBtn"),
-        revealAllCardsBtn: $("revealAllCardsBtn"),
-        // Groups
-        groupMode: $("groupMode"),
-        groupValue: $("groupValue"),
-        groupValueLabel: $("groupValueLabel"),
-        generateGroupsBtn: $("generateGroupsBtn"),
-        copyGroupsBtn: $("copyGroupsBtn"),
-        groupsGrid: $("groupsGrid"),
-        // Finger
-        fingerArena: $("fingerArena"),
-        fingerStatus: $("fingerStatus"),
-        fingerCountdown: $("fingerCountdown"),
-        resetFingerBtn: $("resetFingerBtn"),
-        pickBtns: document.querySelectorAll(".pick-btn"),
-        // Race
-        raceCommentary: $("raceCommentary"),
-        raceTrack: $("raceTrack"),
-        startRaceBtn: $("startRaceBtn"),
-        resetRaceBtn: $("resetRaceBtn"),
-        // Elim
-        elimGrid: $("elimGrid"),
-        elimOneBtn: $("elimOneBtn"),
-        resetElimBtn: $("resetElimBtn"),
-        // Bomb
-        bombIcon: $("bombIcon"),
-        bombTarget: $("bombTarget"),
-        startBombBtn: $("startBombBtn"),
-        // Modal
-        winnerModal: $("winnerModal"),
-        modalWinnerName: $("modalWinnerName"),
-        modalChallengeBox: $("modalChallengeBox"),
-        modalChallengeText: $("modalChallengeText"),
-        modalPlus10Btn: $("modalPlus10Btn"),
-        modalCloseBtn: $("modalCloseBtn"),
-        modalRemoveBtn: $("modalRemoveBtn"),
-        confettiCanvas: $("confettiCanvas"),
-        toast: $("toast")
+        tabs: document.querySelectorAll(".tab-btn"), panels: document.querySelectorAll(".mode-panel"),
+        sideTabs: document.querySelectorAll(".side-tab-btn"), sidePanes: document.querySelectorAll(".side-pane"),
+        sidebar: $("sidebar"), toggleSidebarBtn: $("toggleSidebarBtn"),
+        mobileActiveCount: $("mobileActiveCount"), mobileHistoryCount: $("mobileHistoryCount"),
+        soundToggle: $("soundToggle"), themeToggle: $("themeToggle"), projectorToggle: $("projectorToggle"), copyWaBtn: $("copyWaBtn"),
+        presetSelect: $("presetSelect"), savePresetBtn: $("savePresetBtn"), deletePresetBtn: $("deletePresetBtn"),
+        namesInput: $("namesInput"), activeCount: $("activeCount"), autoExcludeToggle: $("autoExcludeToggle"),
+        shuffleListBtn: $("shuffleListBtn"), clearListBtn: $("clearListBtn"), challengeToggle: $("challengeToggle"), challengeInput: $("challengeInput"),
+        scoreList: $("scoreList"), resetScoresBtn: $("resetScoresBtn"), historyList: $("historyList"), historyCount: $("historyCount"), resetHistoryBtn: $("resetHistoryBtn"),
+        wheelCanvas: $("wheelCanvas"), wheelCenterBtn: $("wheelCenterBtn"), spinBtn: $("spinBtn"), shuffleWheelBtn: $("shuffleWheelBtn"),
+        slotReel: $("slotReel"), slotSpinBtn: $("slotSpinBtn"), cardsGrid: $("cardsGrid"), shuffleCardsBtn: $("shuffleCardsBtn"), revealAllCardsBtn: $("revealAllCardsBtn"),
+        groupMode: $("groupMode"), groupValue: $("groupValue"), groupValueLabel: $("groupValueLabel"), generateGroupsBtn: $("generateGroupsBtn"), copyGroupsBtn: $("copyGroupsBtn"), groupsGrid: $("groupsGrid"),
+        fingerArena: $("fingerArena"), fingerStatus: $("fingerStatus"), fingerCountdown: $("fingerCountdown"), resetFingerBtn: $("resetFingerBtn"), pickBtns: document.querySelectorAll(".pick-btn"),
+        raceCommentary: $("raceCommentary"), raceTrack: $("raceTrack"), startRaceBtn: $("startRaceBtn"), resetRaceBtn: $("resetRaceBtn"),
+        elimGrid: $("elimGrid"), elimOneBtn: $("elimOneBtn"), resetElimBtn: $("resetElimBtn"), bombIcon: $("bombIcon"), bombTarget: $("bombTarget"), startBombBtn: $("startBombBtn"),
+        winnerModal: $("winnerModal"), modalWinnerName: $("modalWinnerName"), modalChallengeBox: $("modalChallengeBox"), modalChallengeText: $("modalChallengeText"),
+        modalPlus10Btn: $("modalPlus10Btn"), modalCloseBtn: $("modalCloseBtn"), modalRemoveBtn: $("modalRemoveBtn"), confettiCanvas: $("confettiCanvas"), toast: $("toast")
       };
 
-      // Storage
       function loadState() {
         try {
           const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
@@ -1019,529 +714,179 @@
           if (s.theme === "dark" || s.theme === "light") state.theme = s.theme;
         } catch (e) {}
       }
-
       function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            activeNames: state.activeNames,
-            historyNames: state.historyNames,
-            presets: state.presets,
-            currentPreset: state.currentPreset,
-            scores: state.scores,
-            challengeEnabled: state.challengeEnabled,
-            challenges: state.challenges,
-            autoExclude: state.autoExclude,
-            soundOn: state.soundOn,
-            theme: state.theme
-          }));
-        } catch (e) {}
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ activeNames: state.activeNames, historyNames: state.historyNames, presets: state.presets, currentPreset: state.currentPreset, scores: state.scores, challengeEnabled: state.challengeEnabled, challenges: state.challenges, autoExclude: state.autoExclude, soundOn: state.soundOn, theme: state.theme })); } catch (e) {}
       }
 
-      // Audio (Web Audio API)
       let audioCtx = null;
-      function getAudioCtx() {
-        if (!audioCtx) {
-          const C = window.AudioContext || window.webkitAudioContext;
-          if (C) audioCtx = new C();
-        }
-        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-        return audioCtx;
-      }
-      function playTick(pitch = 620, dur = 0.04) {
-        if (!state.soundOn) return;
-        const ctx = getAudioCtx(); if (!ctx) return;
-        const osc = ctx.createOscillator(), g = ctx.createGain();
-        osc.type = "triangle"; osc.frequency.setValueAtTime(pitch, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(pitch * 0.55, ctx.currentTime + dur);
-        g.gain.setValueAtTime(0.08, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-        osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + dur);
-      }
-      function playBoom() {
-        if (!state.soundOn) return;
-        const ctx = getAudioCtx(); if (!ctx) return;
-        const osc = ctx.createOscillator(), g = ctx.createGain();
-        osc.type = "sawtooth"; osc.frequency.setValueAtTime(160, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(32, ctx.currentTime + 0.55);
-        g.gain.setValueAtTime(0.2, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
-        osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.58);
-      }
-      function playWinChime() {
-        if (!state.soundOn) return;
-        const ctx = getAudioCtx(); if (!ctx) return;
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-          const t = ctx.currentTime + i * 0.09;
-          const osc = ctx.createOscillator(), g = ctx.createGain();
-          osc.type = "triangle"; osc.frequency.setValueAtTime(f, t);
-          g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
-          osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.42);
-        });
-      }
+      function getAudioCtx() { if (!audioCtx) { const C = window.AudioContext || window.webkitAudioContext; if (C) audioCtx = new C(); } if (audioCtx && audioCtx.state === "suspended") audioCtx.resume(); return audioCtx; }
+      function playTick(pitch = 620, dur = 0.04) { if (!state.soundOn) return; const ctx = getAudioCtx(); if (!ctx) return; const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = "triangle"; osc.frequency.setValueAtTime(pitch, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(pitch * 0.55, ctx.currentTime + dur); g.gain.setValueAtTime(0.08, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur); osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + dur); }
+      function playBoom() { if (!state.soundOn) return; const ctx = getAudioCtx(); if (!ctx) return; const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = "sawtooth"; osc.frequency.setValueAtTime(160, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(32, ctx.currentTime + 0.55); g.gain.setValueAtTime(0.2, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55); osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.58); }
+      function playWinChime() { if (!state.soundOn) return; const ctx = getAudioCtx(); if (!ctx) return; [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { const t = ctx.currentTime + i * 0.09; const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = "triangle"; osc.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4); osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.42); }); }
 
-      // Confetti
       let confettiRaf = null;
       function launchConfetti() {
-        const c = el.confettiCanvas, ctx = c.getContext("2d");
-        c.width = window.innerWidth; c.height = window.innerHeight;
+        const c = el.confettiCanvas, ctx = c.getContext("2d"); c.width = window.innerWidth; c.height = window.innerHeight;
         const cols = ["#4f46e5", "#10b981", "#f59e0b", "#ef4444", "#06b6d4", "#ec4899"];
-        const pts = Array.from({ length: 110 }, () => ({
-          x: Math.random() * c.width, y: -20 - Math.random() * 200,
-          w: 7 + Math.random() * 8, h: 5 + Math.random() * 6,
-          vx: (Math.random() - 0.5) * 6, vy: 3 + Math.random() * 5,
-          rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.25,
-          col: cols[Math.floor(Math.random() * cols.length)]
-        }));
+        const pts = Array.from({ length: 100 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * 200, w: 7 + Math.random() * 8, h: 5 + Math.random() * 6, vx: (Math.random() - 0.5) * 6, vy: 3 + Math.random() * 5, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.25, col: cols[Math.floor(Math.random() * cols.length)] }));
         if (confettiRaf) cancelAnimationFrame(confettiRaf);
         const start = performance.now();
         function frame(now) {
-          ctx.clearRect(0, 0, c.width, c.height);
-          const elp = now - start;
-          let alive = 0;
-          pts.forEach(p => {
-            p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.rot += p.vr;
-            if (p.y < c.height + 30) alive++;
-            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-            ctx.fillStyle = p.col; ctx.globalAlpha = Math.max(0, 1 - elp / 3200);
-            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
-          });
-          if (alive > 0 && elp < 3300) confettiRaf = requestAnimationFrame(frame);
-          else ctx.clearRect(0, 0, c.width, c.height);
+          ctx.clearRect(0, 0, c.width, c.height); const elp = now - start; let alive = 0;
+          pts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.rot += p.vr; if (p.y < c.height + 30) alive++; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.col; ctx.globalAlpha = Math.max(0, 1 - elp / 3200); ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); });
+          if (alive > 0 && elp < 3300) confettiRaf = requestAnimationFrame(frame); else ctx.clearRect(0, 0, c.width, c.height);
         }
         confettiRaf = requestAnimationFrame(frame);
       }
 
-      // Helpers
       const escapeHtml = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       const parseLines = t => t.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      function shuffle(arr) {
-        const a = [...arr];
-        for (let i = a.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [a[i], a[j]] = [a[j], a[i]];
-        }
-        return a;
-      }
-      function toast(msg) {
-        el.toast.textContent = msg;
-        el.toast.classList.add("show");
-        clearTimeout(toast._t);
-        toast._t = setTimeout(() => el.toast.classList.remove("show"), 2200);
-      }
+      const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const toast = msg => { el.toast.textContent = msg; el.toast.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => el.toast.classList.remove("show"), 2200); };
       function copyText(text, msg) {
-        const ta = document.createElement("textarea");
-        ta.value = text; document.body.appendChild(ta); ta.select();
-        document.execCommand("copy"); document.body.removeChild(ta);
-        toast(msg);
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => toast(msg)).catch(() => fallbackCopy(text, msg));
+        else fallbackCopy(text, msg);
+      }
+      function fallbackCopy(text, msg) {
+        const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); toast(msg);
       }
 
-      function allKnownNames() {
-        return Array.from(new Set([...state.activeNames, ...state.historyNames, ...Object.keys(state.scores)]));
-      }
-
+      const allKnownNames = () => Array.from(new Set([...state.activeNames, ...state.historyNames, ...Object.keys(state.scores)]));
       function renderScores() {
         const names = allKnownNames();
-        if (!names.length) {
-          el.scoreList.innerHTML = `<span class="empty-state">Belum ada peserta.</span>`;
-          return;
-        }
+        if (!names.length) { el.scoreList.innerHTML = `<span class="empty-state">Belum ada peserta.</span>`; return; }
         names.sort((a, b) => (state.scores[b] || 0) - (state.scores[a] || 0));
-        el.scoreList.innerHTML = names.map(n => `
-          <div class="score-item">
-            <span class="score-name">${escapeHtml(n)}</span>
-            <span class="score-val">${state.scores[n] || 0}</span>
-            <div class="score-btns">
-              <button class="sbtn p10" data-n="${escapeHtml(n)}" data-d="10">+10</button>
-              <button class="sbtn p25" data-n="${escapeHtml(n)}" data-d="25">+25</button>
-              <button class="sbtn m5" data-n="${escapeHtml(n)}" data-d="-5">-5</button>
-            </div>
-          </div>
-        `).join("");
-        el.scoreList.querySelectorAll(".sbtn").forEach(b => {
-          b.addEventListener("click", () => {
-            const n = b.dataset.n, d = Number(b.dataset.d);
-            state.scores[n] = (state.scores[n] || 0) + d;
-            saveState(); renderScores(); playTick(d > 0 ? 780 : 320, 0.05);
-          });
-        });
+        el.scoreList.innerHTML = names.map(n => `<div class="score-item"><span class="score-name">${escapeHtml(n)}</span><span class="score-val">${state.scores[n] || 0}</span><div class="score-btns"><button class="sbtn p10" data-n="${escapeHtml(n)}" data-d="10">+10</button><button class="sbtn p25" data-n="${escapeHtml(n)}" data-d="25">+25</button><button class="sbtn m5" data-n="${escapeHtml(n)}" data-d="-5">-5</button></div></div>`).join("");
+        el.scoreList.querySelectorAll(".sbtn").forEach(b => b.addEventListener("click", () => { state.scores[b.dataset.n] = (state.scores[b.dataset.n] || 0) + Number(b.dataset.d); saveState(); renderScores(); }));
       }
-
       function renderPresets() {
-        if (!Object.keys(state.presets).length) {
-          state.presets["Default"] = [...DEFAULT_NAMES];
-          state.currentPreset = "Default";
-        }
+        if (!Object.keys(state.presets).length) { state.presets["Default"] = [...DEFAULT_NAMES]; state.currentPreset = "Default"; }
         if (!state.presets[state.currentPreset]) state.currentPreset = Object.keys(state.presets)[0];
-        el.presetSelect.innerHTML = Object.keys(state.presets)
-          .map(k => `<option value="${escapeHtml(k)}" ${k === state.currentPreset ? "selected" : ""}>${escapeHtml(k)}</option>`)
-          .join("");
+        el.presetSelect.innerHTML = Object.keys(state.presets).map(k => `<option value="${escapeHtml(k)}" ${k === state.currentPreset ? "selected" : ""}>${escapeHtml(k)}</option>`).join("");
       }
-
       function renderHistory() {
         el.historyCount.textContent = state.historyNames.length;
-        el.historyList.innerHTML = state.historyNames.length
-          ? state.historyNames.map(n => `<span class="history-chip">✓ ${escapeHtml(n)}</span>`).join("")
-          : `<span class="empty-state">Belum ada yang terpilih.</span>`;
+        el.mobileHistoryCount.textContent = state.historyNames.length;
+        el.historyList.innerHTML = state.historyNames.length ? state.historyNames.map(n => `<span class="history-chip">✓ ${escapeHtml(n)}</span>`).join("") : `<span class="empty-state">Belum ada.</span>`;
       }
-
       function refreshAll() {
         el.namesInput.value = state.activeNames.join("\n");
         el.activeCount.textContent = state.activeNames.length;
+        el.mobileActiveCount.textContent = state.activeNames.length;
         el.challengeInput.value = state.challenges.join("\n");
         el.challengeToggle.checked = state.challengeEnabled;
         el.autoExcludeToggle.checked = state.autoExclude;
-        renderPresets();
-        renderHistory();
-        renderScores();
-        drawWheel();
-        renderSlotIdle();
-        buildCards();
-        renderRaceTrack();
-        renderElimGrid();
+        renderPresets(); renderHistory(); renderScores(); drawWheel(); renderSlotIdle(); buildCards(); renderRaceTrack(); renderElimGrid();
       }
-
-      function removeName(name) {
-        const i = state.activeNames.indexOf(name);
-        if (i !== -1) {
-          state.activeNames.splice(i, 1);
-          state.historyNames.push(name);
-          saveState();
-          refreshAll();
-        }
-      }
-
+      function removeName(name) { const i = state.activeNames.indexOf(name); if (i !== -1) { state.activeNames.splice(i, 1); state.historyNames.push(name); saveState(); refreshAll(); } }
       function announceWinner(name) {
         state.lastWinner = name;
-        if (state.autoExclude) {
-          removeName(name);
-          el.modalRemoveBtn.style.display = "none";
-        } else {
-          el.modalRemoveBtn.style.display = "inline-flex";
-        }
+        if (state.autoExclude) { removeName(name); el.modalRemoveBtn.style.display = "none"; } else el.modalRemoveBtn.style.display = "inline-flex";
         el.modalWinnerName.textContent = name;
-        if (state.challengeEnabled && state.challenges.length > 0) {
-          const ch = state.challenges[Math.floor(Math.random() * state.challenges.length)];
-          el.modalChallengeText.textContent = ch;
-          el.modalChallengeBox.style.display = "block";
-        } else {
-          el.modalChallengeBox.style.display = "none";
-        }
-        el.winnerModal.classList.add("open");
-        playWinChime();
-        launchConfetti();
+        if (state.challengeEnabled && state.challenges.length) { el.modalChallengeText.textContent = state.challenges[Math.floor(Math.random() * state.challenges.length)]; el.modalChallengeBox.style.display = "block"; } else el.modalChallengeBox.style.display = "none";
+        el.winnerModal.classList.add("open"); playWinChime(); launchConfetti();
       }
 
-      // 1. WHEEL
+      // Modes logic
       function drawWheel() {
-        const c = el.wheelCanvas, ctx = c.getContext("2d"), s = c.width, cx = s / 2, r = cx - 10;
-        ctx.clearRect(0, 0, s, s);
-        const names = state.activeNames;
-        if (!names.length) {
-          ctx.beginPath(); ctx.arc(cx, cx, r, 0, 6.283);
-          ctx.fillStyle = "#cbd5e1"; ctx.fill();
-          ctx.fillStyle = "#475569"; ctx.font = "bold 20px sans-serif";
-          ctx.textAlign = "center"; ctx.fillText("Daftar kosong", cx, cx);
-          return;
-        }
+        const c = el.wheelCanvas, ctx = c.getContext("2d"), s = c.width, cx = s / 2, r = cx - 10; ctx.clearRect(0, 0, s, s);
+        const names = state.activeNames; if (!names.length) { ctx.beginPath(); ctx.arc(cx, cx, r, 0, 6.283); ctx.fillStyle = "#cbd5e1"; ctx.fill(); return; }
         const slice = 6.283185 / names.length;
         names.forEach((n, i) => {
           const a0 = state.wheelAngle + i * slice, a1 = a0 + slice;
-          ctx.beginPath(); ctx.moveTo(cx, cx); ctx.arc(cx, cx, r, a0, a1); ctx.closePath();
-          ctx.fillStyle = PALETTE[i % PALETTE.length]; ctx.fill();
-          ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
-          ctx.save(); ctx.translate(cx, cx); ctx.rotate(a0 + slice / 2);
-          ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
-          ctx.font = `800 ${names.length > 18 ? 14 : 19}px sans-serif`;
-          ctx.fillText(n.length > 15 ? n.slice(0, 14) + "…" : n, r - 24, 0);
-          ctx.restore();
+          ctx.beginPath(); ctx.moveTo(cx, cx); ctx.arc(cx, cx, r, a0, a1); ctx.closePath(); ctx.fillStyle = PALETTE[i % PALETTE.length]; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+          ctx.save(); ctx.translate(cx, cx); ctx.rotate(a0 + slice / 2); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff"; ctx.font = `800 ${names.length > 18 ? 14 : 19}px sans-serif`; ctx.fillText(n.length > 15 ? n.slice(0, 14) + "…" : n, r - 24, 0); ctx.restore();
         });
       }
       function spinWheel() {
-        if (state.isSpinning || !state.activeNames.length) return;
-        state.isSpinning = true; el.spinBtn.disabled = true;
-        const names = state.activeNames, slice = 6.283185 / names.length;
-        const a0 = state.wheelAngle, target = a0 + (5 + Math.random() * 4) * 6.283185 + Math.random() * 6.283185;
+        if (state.isSpinning || !state.activeNames.length) return; state.isSpinning = true; el.spinBtn.disabled = true;
+        const names = state.activeNames, slice = 6.283185 / names.length, a0 = state.wheelAngle, target = a0 + (5 + Math.random() * 4) * 6.283185 + Math.random() * 6.283185;
         const t0 = performance.now(), dur = 4000; let last = -1;
         function step(now) {
-          const t = Math.min(1, (now - t0) / dur), ease = 1 - Math.pow(1 - t, 4);
-          state.wheelAngle = a0 + (target - a0) * ease;
-          drawWheel();
-          const norm = (((0 - state.wheelAngle) % 6.283185) + 6.283185) % 6.283185;
-          const idx = Math.floor(norm / slice) % names.length;
+          const t = Math.min(1, (now - t0) / dur); state.wheelAngle = a0 + (target - a0) * (1 - Math.pow(1 - t, 4)); drawWheel();
+          const idx = Math.floor(((((0 - state.wheelAngle) % 6.283185) + 6.283185) % 6.283185) / slice) % names.length;
           if (idx !== last) { last = idx; playTick(520 + (1 - t) * 260, 0.03); }
-          if (t < 1) requestAnimationFrame(step);
-          else { state.isSpinning = false; el.spinBtn.disabled = false; announceWinner(names[idx]); }
+          if (t < 1) requestAnimationFrame(step); else { state.isSpinning = false; el.spinBtn.disabled = false; announceWinner(names[idx]); }
         }
         requestAnimationFrame(step);
       }
-
-      // 2. SLOT
-      function renderSlotIdle() {
-        const n = state.activeNames;
-        if (!n.length) { el.slotReel.innerHTML = `<div class="slot-item">Kosong</div>`; return; }
-        el.slotReel.style.transform = "translateY(0)";
-        el.slotReel.innerHTML = `<div class="slot-item" style="opacity:.4">${escapeHtml(n[n.length - 1])}</div><div class="slot-item winner">${escapeHtml(n[0])}</div><div class="slot-item" style="opacity:.4">${escapeHtml(n[1] || n[0])}</div>`;
-      }
+      function renderSlotIdle() { const n = state.activeNames; if (!n.length) { el.slotReel.innerHTML = `<div class="slot-item">Kosong</div>`; return; } el.slotReel.style.transform = "translateY(0)"; el.slotReel.innerHTML = `<div class="slot-item" style="opacity:.4">${escapeHtml(n[n.length - 1])}</div><div class="slot-item winner">${escapeHtml(n[0])}</div><div class="slot-item" style="opacity:.4">${escapeHtml(n[1] || n[0])}</div>`; }
       function spinSlot() {
-        if (state.isSlotting || !state.activeNames.length) return;
-        state.isSlotting = true; el.slotSpinBtn.disabled = true;
-        const names = state.activeNames, win = names[Math.floor(Math.random() * names.length)];
-        const total = 34, wi = total - 2;
+        if (state.isSlotting || !state.activeNames.length) return; state.isSlotting = true; el.slotSpinBtn.disabled = true;
+        const names = state.activeNames, win = names[Math.floor(Math.random() * names.length)], total = 34, wi = total - 2;
         const items = Array.from({ length: total }, (_, i) => i === wi ? win : names[Math.floor(Math.random() * names.length)]);
         el.slotReel.innerHTML = items.map((x, i) => `<div class="slot-item ${i === wi ? "target" : ""}">${escapeHtml(x)}</div>`).join("");
-        const ty = -((wi * 76) - 72), t0 = performance.now(), dur = 3400; let last = -1;
+        const ty = -((wi * 76) - 70), t0 = performance.now(), dur = 3400; let last = -1;
         function step(now) {
-          const t = Math.min(1, (now - t0) / dur), y = ty * (1 - Math.pow(1 - t, 4));
-          el.slotReel.style.transform = `translateY(${y}px)`;
-          const r = Math.floor(Math.abs(y) / 76);
-          if (r !== last) { last = r; playTick(440 + (1 - t) * 300, 0.03); }
-          if (t < 1) requestAnimationFrame(step);
-          else {
-            const tg = el.slotReel.querySelector(".target"); if (tg) tg.classList.add("winner");
-            state.isSlotting = false; el.slotSpinBtn.disabled = false;
-            setTimeout(() => announceWinner(win), 240);
-          }
+          const t = Math.min(1, (now - t0) / dur), y = ty * (1 - Math.pow(1 - t, 4)); el.slotReel.style.transform = `translateY(${y}px)`;
+          const r = Math.floor(Math.abs(y) / 76); if (r !== last) { last = r; playTick(440 + (1 - t) * 300, 0.03); }
+          if (t < 1) requestAnimationFrame(step); else { const tg = el.slotReel.querySelector(".target"); if (tg) tg.classList.add("winner"); state.isSlotting = false; el.slotSpinBtn.disabled = false; setTimeout(() => announceWinner(win), 240); }
         }
         requestAnimationFrame(step);
       }
-
-      // 3. CARDS
-      function buildCards() {
-        state.cards = shuffle(state.activeNames).map(name => ({ name, flipped: false }));
-        renderCards();
-      }
+      function buildCards() { state.cards = shuffle(state.activeNames).map(name => ({ name, flipped: false })); renderCards(); }
       function renderCards() {
-        if (!state.cards.length) { el.cardsGrid.innerHTML = `<p class="empty-state">Daftar kosong.</p>`; return; }
-        el.cardsGrid.innerHTML = state.cards.map((c, i) => `
-          <div class="flip-card ${c.flipped ? "flipped" : ""}" data-i="${i}">
-            <div class="flip-card-inner">
-              <div class="flip-card-front"><div class="card-num">${i + 1}</div><div class="card-hint">Buka</div></div>
-              <div class="flip-card-back">${escapeHtml(c.name)}</div>
-            </div>
-          </div>
-        `).join("");
-        el.cardsGrid.querySelectorAll(".flip-card").forEach(node => {
-          node.addEventListener("click", () => {
-            const c = state.cards[Number(node.dataset.i)];
-            if (!c || c.flipped) return;
-            c.flipped = true; node.classList.add("flipped"); playTick(720, 0.08);
-            setTimeout(() => announceWinner(c.name), 500);
-          });
-        });
+        if (!state.cards.length) { el.cardsGrid.innerHTML = `<p class="empty-state">Kosong.</p>`; return; }
+        el.cardsGrid.innerHTML = state.cards.map((c, i) => `<div class="flip-card ${c.flipped ? "flipped" : ""}" data-i="${i}"><div class="flip-card-inner"><div class="flip-card-front"><div class="card-num">${i + 1}</div><div class="card-hint">Buka</div></div><div class="flip-card-back">${escapeHtml(c.name)}</div></div></div>`).join("");
+        el.cardsGrid.querySelectorAll(".flip-card").forEach(node => node.addEventListener("click", () => { const c = state.cards[Number(node.dataset.i)]; if (!c || c.flipped) return; c.flipped = true; node.classList.add("flipped"); playTick(720, 0.08); setTimeout(() => announceWinner(c.name), 500); }));
       }
-
-      // 4. GROUPS
       function generateGroups() {
-        const names = shuffle(state.activeNames);
-        if (!names.length) return toast("Daftar nama kosong!");
+        const names = shuffle(state.activeNames); if (!names.length) return toast("Daftar kosong!");
         const val = Math.max(1, parseInt(el.groupValue.value, 10) || 1);
         const count = el.groupMode.value === "count" ? Math.min(val, names.length) : Math.max(1, Math.ceil(names.length / val));
-        const groups = Array.from({ length: count }, () => []);
-        names.forEach((n, i) => groups[i % count].push(n));
-        state.lastGroups = groups;
-        el.groupsGrid.innerHTML = groups.map((m, i) => `
-          <div class="group-card">
-            <div class="group-card-head" style="background:${PALETTE[i % PALETTE.length]}"><span>Kelompok ${i + 1}</span><span>${m.length} org</span></div>
-            <div class="group-card-body">${m.map((x, j) => `<div class="group-member"><span>${j + 1}.</span><span>${escapeHtml(x)}</span></div>`).join("")}</div>
-          </div>
-        `).join("");
-        playWinChime();
+        const groups = Array.from({ length: count }, () => []); names.forEach((n, i) => groups[i % count].push(n)); state.lastGroups = groups;
+        el.groupsGrid.innerHTML = groups.map((m, i) => `<div class="group-card"><div class="group-card-head" style="background:${PALETTE[i % PALETTE.length]}"><span>Kelompok ${i + 1}</span><span>${m.length} org</span></div><div class="group-card-body">${m.map((x, j) => `<div class="group-member"><span>${j + 1}.</span><span>${escapeHtml(x)}</span></div>`).join("")}</div></div>`).join("");
       }
-
-      // 5. FINGER PICKER
-      function clearFingerTimers() {
-        clearTimeout(state.fingerCountdownTimer);
-        clearInterval(state.fingerCountdownInterval);
-        el.fingerCountdown.textContent = "";
-      }
-      function resetFingerArena() {
-        clearFingerTimers(); state.fingerLocked = false;
-        state.fingerTouches.forEach(it => it.el?.remove());
-        state.fingerTouches.clear();
-        el.fingerStatus.style.opacity = "1";
-      }
+      function clearFingerTimers() { clearTimeout(state.fingerCountdownTimer); clearInterval(state.fingerCountdownInterval); el.fingerCountdown.textContent = ""; }
+      function resetFingerArena() { clearFingerTimers(); state.fingerLocked = false; state.fingerTouches.forEach(it => it.el?.remove()); state.fingerTouches.clear(); el.fingerStatus.style.opacity = "1"; }
       function scheduleFinger() {
-        clearFingerTimers();
-        if (state.fingerLocked || state.fingerTouches.size < state.fingerPickCount) {
-          el.fingerStatus.style.opacity = state.fingerTouches.size ? "0" : "1";
-          return;
-        }
-        el.fingerStatus.style.opacity = "0";
-        const start = performance.now();
-        el.fingerCountdown.textContent = "2.5";
-        state.fingerCountdownInterval = setInterval(() => {
-          const left = Math.max(0, 2.5 - (performance.now() - start) / 1000);
-          el.fingerCountdown.textContent = left > 0 ? left.toFixed(1) : "";
-        }, 100);
-        state.fingerCountdownTimer = setTimeout(() => {
-          clearFingerTimers();
-          const entries = Array.from(state.fingerTouches.entries());
-          if (entries.length < state.fingerPickCount) return;
-          state.fingerLocked = true;
-          const wins = new Set(shuffle(entries).slice(0, state.fingerPickCount).map(([id]) => id));
-          entries.forEach(([id, it]) => {
-            it.el.classList.add(wins.has(id) ? "winner" : "loser");
-            if (wins.has(id)) it.el.textContent = "★";
-          });
-          playWinChime(); launchConfetti();
-        }, 2500);
+        clearFingerTimers(); if (state.fingerLocked || state.fingerTouches.size < state.fingerPickCount) { el.fingerStatus.style.opacity = state.fingerTouches.size ? "0" : "1"; return; }
+        el.fingerStatus.style.opacity = "0"; const start = performance.now(); el.fingerCountdown.textContent = "2.5";
+        state.fingerCountdownInterval = setInterval(() => { const left = Math.max(0, 2.5 - (performance.now() - start) / 1000); el.fingerCountdown.textContent = left > 0 ? left.toFixed(1) : ""; }, 100);
+        state.fingerCountdownTimer = setTimeout(() => { clearFingerTimers(); const entries = Array.from(state.fingerTouches.entries()); if (entries.length < state.fingerPickCount) return; state.fingerLocked = true; const wins = new Set(shuffle(entries).slice(0, state.fingerPickCount).map(([id]) => id)); entries.forEach(([id, it]) => { it.el.classList.add(wins.has(id) ? "winner" : "loser"); if (wins.has(id)) it.el.textContent = "★"; }); playWinChime(); launchConfetti(); }, 2500);
       }
       function moveDot(id, cx, cy) {
-        if (state.fingerLocked) return;
-        const r = el.fingerArena.getBoundingClientRect();
-        const x = cx - r.left, y = cy - r.top;
-        let it = state.fingerTouches.get(id);
-        if (!it) {
-          const col = PALETTE[state.fingerTouches.size % PALETTE.length];
-          const dot = document.createElement("div");
-          dot.className = "touch-dot"; dot.style.background = col; dot.style.color = col;
-          dot.style.left = `${x}px`; dot.style.top = `${y}px`;
-          dot.textContent = state.fingerTouches.size + 1;
-          el.fingerArena.appendChild(dot);
-          it = { el: dot }; state.fingerTouches.set(id, it);
-          playTick(680, 0.04); scheduleFinger();
-        } else {
-          it.el.style.left = `${x}px`; it.el.style.top = `${y}px`;
-        }
+        if (state.fingerLocked) return; const r = el.fingerArena.getBoundingClientRect(), x = cx - r.left, y = cy - r.top; let it = state.fingerTouches.get(id);
+        if (!it) { const col = PALETTE[state.fingerTouches.size % PALETTE.length], dot = document.createElement("div"); dot.className = "touch-dot"; dot.style.background = col; dot.style.color = col; dot.style.left = `${x}px`; dot.style.top = `${y}px`; dot.textContent = state.fingerTouches.size + 1; el.fingerArena.appendChild(dot); it = { el: dot }; state.fingerTouches.set(id, it); playTick(680, 0.04); scheduleFinger(); }
+        else { it.el.style.left = `${x}px`; it.el.style.top = `${y}px`; }
       }
-      function removeDot(id) {
-        if (state.fingerLocked) return;
-        const it = state.fingerTouches.get(id);
-        if (it) { it.el.remove(); state.fingerTouches.delete(id); scheduleFinger(); }
-      }
-
-      // 6. DUCK RACE
-      function renderRaceTrack() {
-        const names = state.activeNames.slice(0, 14);
-        if (!names.length) { el.raceTrack.innerHTML = `<p class="empty-state">Daftar kosong.</p>`; return; }
-        el.raceTrack.innerHTML = names.map((n, i) => `
-          <div class="race-lane">
-            <span class="lane-name">${i + 1}. ${escapeHtml(n)}</span>
-            <div class="duck-runner" id="duck-${i}" style="left:8px;">
-              <span>🦆</span><span class="duck-tag">${escapeHtml(n)}</span>
-            </div>
-          </div>
-        `).join("");
-      }
+      function removeDot(id) { if (state.fingerLocked) return; const it = state.fingerTouches.get(id); if (it) { it.el.remove(); state.fingerTouches.delete(id); scheduleFinger(); } }
+      function renderRaceTrack() { const names = state.activeNames.slice(0, 14); if (!names.length) { el.raceTrack.innerHTML = `<p class="empty-state">Kosong.</p>`; return; } el.raceTrack.innerHTML = names.map((n, i) => `<div class="race-lane"><span class="lane-name">${i + 1}. ${escapeHtml(n)}</span><div class="duck-runner" id="duck-${i}" style="left:8px;"><span>🦆</span><span class="duck-tag">${escapeHtml(n)}</span></div></div>`).join(""); }
       function startRace() {
-        if (state.raceRunning) return;
-        const names = state.activeNames.slice(0, 14);
-        if (!names.length) return toast("Daftar kosong!");
-        state.raceRunning = true; el.startRaceBtn.disabled = true;
-        renderRaceTrack();
-        const pos = names.map(() => 0);
-        const trackW = el.raceTrack.clientWidth - 110;
-        const remarks = ["Saling salip seru!", "Ada boost mendadak! 🚀", "Ketat banget di tengah!", "Hampir garis finis!"];
-        let tick = 0;
+        if (state.raceRunning) return; const names = state.activeNames.slice(0, 14); if (!names.length) return toast("Kosong!");
+        state.raceRunning = true; el.startRaceBtn.disabled = true; renderRaceTrack();
+        const pos = names.map(() => 0), trackW = Math.max(120, el.raceTrack.clientWidth - 110); let tick = 0;
         function step() {
-          tick++;
-          let winner = -1, leader = 0;
-          pos.forEach((p, i) => {
-            const boost = Math.random() > 0.92 ? 12 + Math.random() * 14 : 0;
-            pos[i] += 1.8 + Math.random() * 4.2 + boost;
-            const d = document.getElementById(`duck-${i}`);
-            if (d) d.style.left = `${Math.min(trackW, pos[i])}px`;
-            if (pos[i] > pos[leader]) leader = i;
-            if (pos[i] >= trackW && winner === -1) winner = i;
-          });
-          if (tick % 28 === 0) {
-            el.raceCommentary.textContent = `🎙️ ${names[leader]} memimpin! ${remarks[Math.floor(Math.random() * remarks.length)]}`;
-            playTick(560, 0.03);
-          }
-          if (winner !== -1) {
-            state.raceRunning = false; el.startRaceBtn.disabled = false;
-            el.raceCommentary.textContent = `🏆 ${names[winner]} menyentuh garis finis duluan!`;
-            announceWinner(names[winner]);
-          } else {
-            state.raceRaf = requestAnimationFrame(step);
-          }
+          tick++; let winner = -1, leader = 0;
+          pos.forEach((p, i) => { pos[i] += 1.8 + Math.random() * 4.2 + (Math.random() > 0.92 ? 14 : 0); const d = document.getElementById(`duck-${i}`); if (d) d.style.left = `${Math.min(trackW, pos[i])}px`; if (pos[i] > pos[leader]) leader = i; if (pos[i] >= trackW && winner === -1) winner = i; });
+          if (tick % 28 === 0) el.raceCommentary.textContent = `🎙️ ${names[leader]} memimpin!`;
+          if (winner !== -1) { state.raceRunning = false; el.startRaceBtn.disabled = false; el.raceCommentary.textContent = `🏆 ${names[winner]} menang!`; announceWinner(names[winner]); } else state.raceRaf = requestAnimationFrame(step);
         }
         state.raceRaf = requestAnimationFrame(step);
       }
-
-      // 7. ELIMINATION
-      function renderElimGrid() {
-        const names = state.activeNames;
-        if (!names.length) { el.elimGrid.innerHTML = `<p class="empty-state">Daftar kosong.</p>`; return; }
-        const alive = names.filter(n => !state.elimOut.has(n));
-        el.elimGrid.innerHTML = names.map(n => {
-          const isOut = state.elimOut.has(n);
-          const isChamp = alive.length === 1 && !isOut;
-          return `<div class="elim-chip ${isOut ? "out" : ""} ${isChamp ? "champion" : ""}">${isChamp ? "👑 " : ""}${escapeHtml(n)}</div>`;
-        }).join("");
-      }
-      function eliminateOne() {
-        const alive = state.activeNames.filter(n => !state.elimOut.has(n));
-        if (alive.length <= 1) return toast("Sudah tersisa 1 pemenang!");
-        const out = alive[Math.floor(Math.random() * alive.length)];
-        state.elimOut.add(out);
-        playTick(280, 0.12);
-        renderElimGrid();
-        toast(`❌ ${out} tereliminasi!`);
-        const rem = state.activeNames.filter(n => !state.elimOut.has(n));
-        if (rem.length === 1) setTimeout(() => announceWinner(rem[0]), 400);
-      }
-
-      // 8. TIMER BOMB
+      function renderElimGrid() { const names = state.activeNames; if (!names.length) { el.elimGrid.innerHTML = `<p class="empty-state">Kosong.</p>`; return; } const alive = names.filter(n => !state.elimOut.has(n)); el.elimGrid.innerHTML = names.map(n => `<div class="elim-chip ${state.elimOut.has(n) ? "out" : ""} ${alive.length === 1 && !state.elimOut.has(n) ? "champion" : ""}">${alive.length === 1 && !state.elimOut.has(n) ? "👑 " : ""}${escapeHtml(n)}</div>`).join(""); }
+      function eliminateOne() { const alive = state.activeNames.filter(n => !state.elimOut.has(n)); if (alive.length <= 1) return toast("Sisa 1 pemenang!"); const out = alive[Math.floor(Math.random() * alive.length)]; state.elimOut.add(out); playTick(280, 0.12); renderElimGrid(); toast(`❌ ${out}`); const rem = state.activeNames.filter(n => !state.elimOut.has(n)); if (rem.length === 1) setTimeout(() => announceWinner(rem[0]), 400); }
       function startBomb() {
-        if (state.bombRunning || !state.activeNames.length) return;
-        state.bombRunning = true; el.startBombBtn.disabled = true;
-        el.bombIcon.textContent = "💣"; el.bombIcon.classList.add("ticking");
-        el.bombTarget.classList.remove("exploded");
-        const names = state.activeNames;
-        const duration = 3500 + Math.random() * 4000;
-        const start = performance.now();
-        let current = names[0];
-        function loop() {
-          const elp = performance.now() - start;
-          current = names[Math.floor(Math.random() * names.length)];
-          el.bombTarget.textContent = current;
-          const speed = Math.max(70, 260 - (elp / duration) * 190);
-          playTick(480 + (elp / duration) * 320, 0.03);
-          if (elp >= duration) {
-            state.bombRunning = false; el.startBombBtn.disabled = false;
-            el.bombIcon.classList.remove("ticking"); el.bombIcon.textContent = "💥";
-            el.bombTarget.classList.add("exploded");
-            playBoom();
-            setTimeout(() => announceWinner(current), 480);
-          } else {
-            setTimeout(loop, speed);
-          }
-        }
+        if (state.bombRunning || !state.activeNames.length) return; state.bombRunning = true; el.startBombBtn.disabled = true; el.bombIcon.textContent = "💣"; el.bombIcon.classList.add("ticking"); el.bombTarget.classList.remove("exploded");
+        const names = state.activeNames, duration = 3500 + Math.random() * 4000, start = performance.now(); let current = names[0];
+        function loop() { const elp = performance.now() - start; current = names[Math.floor(Math.random() * names.length)]; el.bombTarget.textContent = current; playTick(480 + (elp / duration) * 320, 0.03); if (elp >= duration) { state.bombRunning = false; el.startBombBtn.disabled = false; el.bombIcon.classList.remove("ticking"); el.bombIcon.textContent = "💥"; el.bombTarget.classList.add("exploded"); playBoom(); setTimeout(() => announceWinner(current), 480); } else setTimeout(loop, Math.max(70, 260 - (elp / duration) * 190)); }
         loop();
       }
 
-      // EVENTS
-      el.tabs.forEach(btn => {
-        btn.addEventListener("click", () => {
-          el.tabs.forEach(b => b.classList.toggle("active", b === btn));
-          el.panels.forEach(p => p.classList.toggle("active", p.id === `mode-${btn.dataset.mode}`));
-          if (btn.dataset.mode === "wheel") drawWheel();
-        });
-      });
+      // Events
+      el.tabs.forEach(btn => btn.addEventListener("click", () => { el.tabs.forEach(b => b.classList.toggle("active", b === btn)); el.panels.forEach(p => p.classList.toggle("active", p.id === `mode-${btn.dataset.mode}`)); if (btn.dataset.mode === "wheel") drawWheel(); }));
+      el.sideTabs.forEach(btn => btn.addEventListener("click", () => { el.sideTabs.forEach(b => b.classList.toggle("active", b === btn)); el.sidePanes.forEach(p => p.classList.toggle("active", p.id === `pane-${btn.dataset.side}`)); }));
+      el.toggleSidebarBtn.addEventListener("click", () => { el.sidebar.classList.toggle("open"); if (el.sidebar.classList.contains("open")) el.sidebar.scrollIntoView({ behavior: "smooth" }); });
 
-      el.soundToggle.addEventListener("click", () => {
-        state.soundOn = !state.soundOn;
-        el.soundToggle.textContent = state.soundOn ? "🔊 ON" : "🔇 OFF";
-        el.soundToggle.classList.toggle("active", state.soundOn);
-        saveState();
-      });
-      el.themeToggle.addEventListener("click", () => {
-        state.theme = state.theme === "light" ? "dark" : "light";
-        document.documentElement.setAttribute("data-theme", state.theme);
-        el.themeToggle.textContent = state.theme === "dark" ? "☀️ Terang" : "🌙 Gelap";
-        drawWheel(); saveState();
-      });
-      el.projectorToggle.addEventListener("click", () => {
-        state.projector = !state.projector;
-        document.body.classList.toggle("projector-mode", state.projector);
-        el.projectorToggle.classList.toggle("active", state.projector);
-      });
+      el.soundToggle.addEventListener("click", () => { state.soundOn = !state.soundOn; el.soundToggle.classList.toggle("active", state.soundOn); saveState(); });
+      el.themeToggle.addEventListener("click", () => { state.theme = state.theme === "light" ? "dark" : "light"; document.documentElement.setAttribute("data-theme", state.theme); el.themeToggle.textContent = state.theme === "dark" ? "☀️" : "🌙"; drawWheel(); saveState(); });
+      el.projectorToggle.addEventListener("click", () => { state.projector = !state.projector; document.body.classList.toggle("projector-mode", state.projector); el.projectorToggle.classList.toggle("active", state.projector); });
       el.copyWaBtn.addEventListener("click", () => {
         const hist = state.historyNames.length ? state.historyNames.map((n, i) => `${i + 1}. ${n}`).join("\n") : "- Belum ada";
         const scr = Object.keys(state.scores).length ? Object.entries(state.scores).sort((a, b) => b[1] - a[1]).map(([n, v]) => `• ${n}: ${v} poin`).join("\n") : "- Belum ada skor";
         const grp = state.lastGroups.length ? state.lastGroups.map((m, i) => `*Kelompok ${i + 1}:* ${m.join(", ")}`).join("\n") : "- Belum dibagi";
-        copyText(`*REKAP SESI TRAINING*\n\n*Sudah Tampil:*\n${hist}\n\n*Papan Skor:*\n${scr}\n\n*Pembagian Kelompok:*\n${grp}\n\n_Created by Novi Riyanto_`, "Rekap WhatsApp disalin!");
+        copyText(`*REKAP SESI*\n\n*Sudah Tampil:*\n${hist}\n\n*Skor:*\n${scr}\n\n*Kelompok:*\n${grp}`, "Rekap WA disalin!");
       });
 
       el.namesInput.addEventListener("input", () => { state.activeNames = parseLines(el.namesInput.value); saveState(); refreshAll(); });
@@ -1551,77 +896,39 @@
       el.shuffleListBtn.addEventListener("click", () => { state.activeNames = shuffle(state.activeNames); saveState(); refreshAll(); });
       el.clearListBtn.addEventListener("click", () => { state.activeNames = []; saveState(); refreshAll(); });
       el.resetScoresBtn.addEventListener("click", () => { state.scores = {}; saveState(); renderScores(); toast("Skor direset."); });
-      el.resetHistoryBtn.addEventListener("click", () => {
-        state.activeNames = [...state.activeNames, ...state.historyNames];
-        state.historyNames = []; state.elimOut.clear(); saveState(); refreshAll();
-      });
+      el.resetHistoryBtn.addEventListener("click", () => { state.activeNames = [...state.activeNames, ...state.historyNames]; state.historyNames = []; state.elimOut.clear(); saveState(); refreshAll(); });
 
-      el.presetSelect.addEventListener("change", () => {
-        const k = el.presetSelect.value;
-        if (state.presets[k]) { state.currentPreset = k; state.activeNames = [...state.presets[k]]; state.historyNames = []; saveState(); refreshAll(); }
-      });
-      el.savePresetBtn.addEventListener("click", () => {
-        const name = prompt("Nama preset baru:", state.currentPreset);
-        if (!name || !name.trim()) return;
-        state.presets[name.trim()] = [...state.activeNames]; state.currentPreset = name.trim();
-        saveState(); renderPresets(); toast("Preset disimpan.");
-      });
-      el.deletePresetBtn.addEventListener("click", () => {
-        if (Object.keys(state.presets).length <= 1) return toast("Minimal 1 preset.");
-        delete state.presets[state.currentPreset];
-        state.currentPreset = Object.keys(state.presets)[0];
-        state.activeNames = [...state.presets[state.currentPreset]];
-        saveState(); refreshAll();
-      });
+      el.presetSelect.addEventListener("change", () => { const k = el.presetSelect.value; if (state.presets[k]) { state.currentPreset = k; state.activeNames = [...state.presets[k]]; state.historyNames = []; saveState(); refreshAll(); } });
+      el.savePresetBtn.addEventListener("click", () => { const name = prompt("Nama preset:", state.currentPreset); if (!name || !name.trim()) return; state.presets[name.trim()] = [...state.activeNames]; state.currentPreset = name.trim(); saveState(); renderPresets(); toast("Preset disimpan."); });
+      el.deletePresetBtn.addEventListener("click", () => { if (Object.keys(state.presets).length <= 1) return toast("Minimal 1 preset."); delete state.presets[state.currentPreset]; state.currentPreset = Object.keys(state.presets)[0]; state.activeNames = [...state.presets[state.currentPreset]]; saveState(); refreshAll(); });
 
-      el.spinBtn.addEventListener("click", spinWheel);
-      el.wheelCenterBtn.addEventListener("click", spinWheel);
-      el.wheelCanvas.addEventListener("click", spinWheel);
+      el.spinBtn.addEventListener("click", spinWheel); el.wheelCenterBtn.addEventListener("click", spinWheel); el.wheelCanvas.addEventListener("click", spinWheel);
       el.shuffleWheelBtn.addEventListener("click", () => { state.activeNames = shuffle(state.activeNames); saveState(); refreshAll(); });
-      el.slotSpinBtn.addEventListener("click", spinSlot);
-      el.shuffleCardsBtn.addEventListener("click", buildCards);
-      el.revealAllCardsBtn.addEventListener("click", () => { state.cards.forEach(c => c.flipped = true); renderCards(); });
+      el.slotSpinBtn.addEventListener("click", spinSlot); el.shuffleCardsBtn.addEventListener("click", buildCards); el.revealAllCardsBtn.addEventListener("click", () => { state.cards.forEach(c => c.flipped = true); renderCards(); });
       el.groupMode.addEventListener("change", () => { el.groupValueLabel.textContent = el.groupMode.value === "count" ? "Jumlah Kelompok" : "Anggota per Kelompok"; });
       el.generateGroupsBtn.addEventListener("click", generateGroups);
-      el.copyGroupsBtn.addEventListener("click", () => {
-        if (!state.lastGroups.length) return toast("Buat kelompok dulu.");
-        copyText(state.lastGroups.map((m, i) => `Kelompok ${i + 1}:\n${m.map((x, j) => `${j + 1}. ${x}`).join("\n")}`).join("\n\n"), "Hasil kelompok disalin!");
-      });
+      el.copyGroupsBtn.addEventListener("click", () => { if (!state.lastGroups.length) return toast("Buat kelompok dulu."); copyText(state.lastGroups.map((m, i) => `Kelompok ${i + 1}:\n${m.map((x, j) => `${j + 1}. ${x}`).join("\n")}`).join("\n\n"), "Kelompok disalin!"); });
 
-      el.pickBtns.forEach(b => b.addEventListener("click", () => {
-        state.fingerPickCount = Number(b.dataset.pick);
-        el.pickBtns.forEach(x => x.classList.toggle("active", x === b));
-        resetFingerArena();
-      }));
+      el.pickBtns.forEach(b => b.addEventListener("click", () => { state.fingerPickCount = Number(b.dataset.pick); el.pickBtns.forEach(x => x.classList.toggle("active", x === b)); resetFingerArena(); }));
       el.resetFingerBtn.addEventListener("click", resetFingerArena);
       el.fingerArena.addEventListener("touchstart", e => { e.preventDefault(); for (const t of e.changedTouches) moveDot(`t-${t.identifier}`, t.clientX, t.clientY); }, { passive: false });
       el.fingerArena.addEventListener("touchmove", e => { e.preventDefault(); for (const t of e.changedTouches) moveDot(`t-${t.identifier}`, t.clientX, t.clientY); }, { passive: false });
       el.fingerArena.addEventListener("touchend", e => { e.preventDefault(); for (const t of e.changedTouches) removeDot(`t-${t.identifier}`); }, { passive: false });
       el.fingerArena.addEventListener("touchcancel", e => { e.preventDefault(); for (const t of e.changedTouches) removeDot(`t-${t.identifier}`); }, { passive: false });
-      let simId = 0;
-      el.fingerArena.addEventListener("mousedown", e => { if (e.button === 0 && !state.fingerLocked) moveDot(`m-${++simId}`, e.clientX, e.clientY); });
+      let simId = 0; el.fingerArena.addEventListener("mousedown", e => { if (e.button === 0 && !state.fingerLocked) moveDot(`m-${++simId}`, e.clientX, e.clientY); });
 
-      el.startRaceBtn.addEventListener("click", startRace);
-      el.resetRaceBtn.addEventListener("click", () => { cancelAnimationFrame(state.raceRaf); state.raceRunning = false; el.startRaceBtn.disabled = false; renderRaceTrack(); el.raceCommentary.textContent = "🏁 Siap-siap di garis start!"; });
-      el.elimOneBtn.addEventListener("click", eliminateOne);
-      el.resetElimBtn.addEventListener("click", () => { state.elimOut.clear(); renderElimGrid(); });
+      el.startRaceBtn.addEventListener("click", startRace); el.resetRaceBtn.addEventListener("click", () => { cancelAnimationFrame(state.raceRaf); state.raceRunning = false; el.startRaceBtn.disabled = false; renderRaceTrack(); el.raceCommentary.textContent = "🏁 Siap di garis start!"; });
+      el.elimOneBtn.addEventListener("click", eliminateOne); el.resetElimBtn.addEventListener("click", () => { state.elimOut.clear(); renderElimGrid(); });
       el.startBombBtn.addEventListener("click", startBomb);
 
-      el.modalPlus10Btn.addEventListener("click", () => {
-        if (state.lastWinner) {
-          state.scores[state.lastWinner] = (state.scores[state.lastWinner] || 0) + 10;
-          saveState(); renderScores(); toast(`+10 poin untuk ${state.lastWinner}!`);
-        }
-      });
+      el.modalPlus10Btn.addEventListener("click", () => { if (state.lastWinner) { state.scores[state.lastWinner] = (state.scores[state.lastWinner] || 0) + 10; saveState(); renderScores(); toast(`+10 poin untuk ${state.lastWinner}!`); } });
       el.modalCloseBtn.addEventListener("click", () => el.winnerModal.classList.remove("open"));
       el.modalRemoveBtn.addEventListener("click", () => { if (state.lastWinner) removeName(state.lastWinner); el.winnerModal.classList.remove("open"); });
       el.winnerModal.addEventListener("click", e => { if (e.target === el.winnerModal) el.winnerModal.classList.remove("open"); });
 
-      // Init
       loadState();
       document.documentElement.setAttribute("data-theme", state.theme);
-      el.themeToggle.textContent = state.theme === "dark" ? "☀️ Terang" : "🌙 Gelap";
-      el.soundToggle.textContent = state.soundOn ? "🔊 ON" : "🔇 OFF";
+      el.themeToggle.textContent = state.theme === "dark" ? "☀️" : "🌙";
       el.soundToggle.classList.toggle("active", state.soundOn);
       refreshAll();
       generateGroups();
